@@ -25,6 +25,8 @@ Singleton {
     property bool utilitiesShowOnHover: true
     property bool utilitiesShowOnScroll: false
 
+    property bool floatingWindowMode: false
+
     property bool dockEnabled: true
     property string dockVisibility: "DodgeWindows"
     property string dockHoverEffect: "Magnification"
@@ -67,6 +69,9 @@ Singleton {
         root.utilitiesShowOnHover = typeof dr.utilitiesShowOnHover === "boolean" ? dr.utilitiesShowOnHover : true;
         root.utilitiesShowOnScroll = typeof dr.utilitiesShowOnScroll === "boolean" ? dr.utilitiesShowOnScroll : false;
 
+        const wm = (data.windowMode && typeof data.windowMode === "object" && !Array.isArray(data.windowMode)) ? data.windowMode : {};
+        root.floatingWindowMode = typeof wm.floatingWindowMode === "boolean" ? wm.floatingWindowMode : false;
+
         const dk = (data.dock && typeof data.dock === "object" && !Array.isArray(data.dock)) ? data.dock : {};
         root.dockEnabled = typeof dk.enabled === "boolean" ? dk.enabled : true;
         root.dockVisibility = ["AlwaysShow", "Floating", "AutoHide", "DodgeWindows"].includes(dk.visibility) ? dk.visibility : "DodgeWindows";
@@ -107,6 +112,10 @@ Singleton {
             sidebarShowOnScroll: root.sidebarShowOnScroll,
             utilitiesShowOnHover: root.utilitiesShowOnHover,
             utilitiesShowOnScroll: root.utilitiesShowOnScroll
+        });
+        const existingWm = (out.windowMode && typeof out.windowMode === "object" && !Array.isArray(out.windowMode)) ? out.windowMode : {};
+        out.windowMode = Object.assign({}, existingWm, {
+            floatingWindowMode: root.floatingWindowMode
         });
         const existingDock = (out.dock && typeof out.dock === "object" && !Array.isArray(out.dock)) ? out.dock : {};
         out.dock = Object.assign({}, existingDock, {
@@ -186,6 +195,13 @@ Singleton {
         if (root.utilitiesShowOnScroll === v)
             return;
         root.utilitiesShowOnScroll = v;
+        root.scheduleSave();
+    }
+
+    function setFloatingWindowMode(v: bool): void {
+        if (root.floatingWindowMode === v)
+            return;
+        root.floatingWindowMode = v;
         root.scheduleSave();
     }
 

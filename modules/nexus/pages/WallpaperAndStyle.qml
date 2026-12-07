@@ -9,6 +9,7 @@ import qs.components
 import qs.components.controls
 import qs.components.widgets
 import qs.services
+import qs.services.custom
 import qs.modules.custom
 import qs.modules.nexus.common
 
@@ -159,8 +160,16 @@ PageBase {
             text: Tr.tr("Windows")
         }
 
-        StepperRow {
+        ToggleRow {
             first: true
+            // SEARCH: floating tiling window mode layout workspace
+            text: Tr.tr("Floating window mode")
+            subtext: Tr.tr("Float all open and newly launched windows instead of tiling them")
+            checked: CustomConfig.floatingWindowMode
+            onToggled: CustomConfig.setFloatingWindowMode(checked)
+        }
+
+        StepperRow {
             // SEARCH: corner radius rounded corners window rounding
             label: Tr.tr("Window corner radius")
             subtext: Tr.tr("Radius of every window's corners, in pixels; the border around the desktop follows it")

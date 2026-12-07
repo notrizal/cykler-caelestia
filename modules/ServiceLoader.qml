@@ -12,6 +12,7 @@ Scope {
         WallpaperPauser;
         DockService;
         LaunchTracker;
+        WindowMode;
         BluetoothPower;
         IdleInhibitor;
         DiscordPresence;
