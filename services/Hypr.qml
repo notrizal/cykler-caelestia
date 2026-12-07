@@ -45,8 +45,20 @@ Singleton {
     // (not monitorFor) so it is re-worked out when the list changes
     readonly property bool untrackedScreen: Quickshell.screens.some(s => !Hyprland.monitors.values.some(m => m.name === s.name))
     property int resyncAttempts
+    property int layoutRevision: 0
+    property int startupSyncStep: 0
+    // A reload drops the gestures, and reloadDynamicConfs can run more than once around
+    // one (Hyprland then complains the repeat is shadowed), so register them once per load
+    property bool gesturesRegistered
 
     signal configReloaded
+
+    function syncAll(): void {
+        Hyprland.refreshMonitors();
+        Hyprland.refreshWorkspaces();
+        Hyprland.refreshToplevels();
+        layoutSettleTimer.restart();
+    }
 
     function dispatch(request: string): void {
         Hyprland.dispatch(request);
@@ -192,15 +204,14 @@ Singleton {
         return `eval hl.gesture({ fingers = ${fingers}, direction = "${direction}", action = function() hl.dispatch(hl.dsp.global("caelestia:${shortcut}")) end })`;
     }
 
-    // A reload drops the gestures, and reloadDynamicConfs can run more than once around
-    // one (Hyprland then complains the repeat is shadowed), so register them once per load
-    property bool gesturesRegistered
-
     function reloadDynamicConfs(): void {
         // hl.bind adds rather than replaces, and this runs on every reload, so unbind first
         // or each run stacks another copy of the same bind
         const confs = ["Caps_Lock", "Num_Lock", "code:66"].map(key => `eval pcall(hl.unbind, "${key}"); hl.bind("${key}", hl.dsp.global("caelestia:refreshDevices"), { locked = true, non_consuming = true, ignore_mods = true, release = true })`);
         confs.push('eval pcall(hl.unbind, "SUPER + P"); hl.bind("SUPER + P", hl.dsp.global("caelestia:displayProject"), { description = "Project display" })');
+        confs.push('eval pcall(hl.unbind, "ALT + Tab"); hl.bind("ALT + Tab", hl.dsp.global("caelestia:overviewAltTab"), { description = "Overview switcher" })');
+        confs.push('eval pcall(hl.unbind, "Alt_L"); hl.bind("Alt_L", hl.dsp.global("caelestia:overviewAltRelease"), { non_consuming = true, ignore_mods = true, release = true })');
+        confs.push('eval pcall(hl.unbind, "Alt_R"); hl.bind("Alt_R", hl.dsp.global("caelestia:overviewAltRelease"), { non_consuming = true, ignore_mods = true, release = true })');
         if (!gesturesRegistered) {
             gesturesRegistered = true;
 
@@ -224,8 +235,41 @@ Singleton {
             lastSpecialWorkspace = focusedSpecialWorkspace;
     }
     onUntrackedScreenChanged: resyncAttempts = 0
-    Component.onCompleted: reloadDynamicConfs()
+    Component.onCompleted: {
+        reloadDynamicConfs();
+        syncAll();
+        startupSyncStep = 0;
+        startupSyncTimer.start();
+    }
 
+    // Re-sync monitor reserved areas, active workspaces, and toplevels shortly after startup so
+    // layer-shell exclusion zones (bar/borders) and autostart windows are reflected immediately
+    // without waiting for the user's first workspace switch.
+    Timer {
+        id: startupSyncTimer
+
+        interval: 250
+        repeat: false
+        onTriggered: {
+            root.syncAll();
+            root.startupSyncStep++;
+            if (root.startupSyncStep === 1) {
+                interval = 750;
+                restart();
+            } else if (root.startupSyncStep === 2) {
+                interval = 1500;
+                restart();
+            }
+        }
+    }
+
+    Timer {
+        id: layoutSettleTimer
+
+        interval: 120
+        repeat: false
+        onTriggered: root.layoutRevision++
+    }
 
     Timer {
         interval: 800
@@ -249,21 +293,28 @@ Singleton {
                 root.configReloaded();
                 root.gesturesRegistered = false;
                 root.reloadDynamicConfs();
+                root.syncAll();
             } else if (["workspace", "moveworkspace", "activespecial", "focusedmon"].includes(n)) {
                 Hyprland.refreshWorkspaces();
                 Hyprland.refreshMonitors();
+                layoutSettleTimer.restart();
             } else if (["openwindow", "closewindow", "movewindow"].includes(n)) {
                 Hyprland.refreshToplevels();
                 Hyprland.refreshWorkspaces();
+                Hyprland.refreshMonitors();
+                layoutSettleTimer.restart();
             } else if (n.includes("mon")) {
                 // A screen coming or going moves workspaces and windows about as well as adding a monitor
                 Hyprland.refreshMonitors();
                 Hyprland.refreshWorkspaces();
                 Hyprland.refreshToplevels();
+                layoutSettleTimer.restart();
             } else if (n.includes("workspace")) {
                 Hyprland.refreshWorkspaces();
+                layoutSettleTimer.restart();
             } else if (n.includes("window") || n.includes("group") || ["pin", "fullscreen", "changefloatingmode", "minimize"].includes(n)) {
                 Hyprland.refreshToplevels();
+                layoutSettleTimer.restart();
             }
         }
 

@@ -133,7 +133,29 @@ Item {
     readonly property real gridHeight: root.cardHeight * root.rows + root.gap * (root.rows - 1)
 
     function close(): void {
-        root.screenState.overview = false;
+        if (root.screenState) {
+            root.screenState.overviewAltTabActive = false;
+            root.screenState.overview = false;
+        }
+    }
+
+    // Cycles selection forward within the currently visible 10-workspace page
+    // (e.g. 1..10 wraps to 1, 11..20 wraps to 11) without crossing into another page
+    function cycleInPage(): void {
+        const pageTiles = root.pageIds;
+        if (pageTiles.length === 0)
+            return;
+
+        const pos = pageTiles.indexOf(root.selectedId);
+        const nextPos = pos >= 0 ? (pos + 1) % pageTiles.length : 0;
+        root.selectedId = pageTiles[nextPos];
+    }
+
+    function commitAltTab(): void {
+        if (!root.screenState?.overview)
+            return;
+        root.screenState.overviewAltTabActive = false;
+        root.jumpTo(root.selectedId);
     }
 
     // Selects the workspace at this position in the whole list (clamped to it) and turns to its page
@@ -284,32 +306,6 @@ Item {
         root.pending = null;
     }
 
-    // While it is up the previews are kept current, since a layout change (a swap, a resize
-    // from elsewhere) sends no event of its own. Both calls matter: toplevels carries each
-    // window's own geometry (what WindowCard draws), workspaces is what settles it after a
-    // move/split changes how many windows share the layout - either on its own can leave a
-    // preview showing a window's old, pre-change size
-    Timer {
-        interval: 500
-        repeat: true
-        triggeredOnStart: true
-        running: root.screenState.overview
-        onTriggered: {
-            Hyprland.refreshToplevels();
-            Hyprland.refreshWorkspaces();
-        }
-    }
-
-    Timer {
-        id: refreshTimer
-
-        interval: 350
-        onTriggered: {
-            Hyprland.refreshToplevels();
-            Hyprland.refreshWorkspaces();
-        }
-    }
-
     focus: true
 
     Component.onCompleted: root.resetSelection()
@@ -334,47 +330,27 @@ Item {
         root.shownPage = root.page;
     }
 
-    Anim {
-        id: slideAnim
-
-        target: root
-        property: "slide"
-        to: 0
-        type: Anim.DefaultSpatial
-    }
-
     onRevealChanged: {
         if (root.reveal > 0)
             root.forceActiveFocus();
     }
 
-    Connections {
-        function onOverviewChanged(): void {
-            root.dragClient = null;
-            root.dragWs = -1;
-            root.dropWsId = -1;
-            root.dropTile = null;
-            root.swapClient = null;
-            root.pending = null;
-            if (root.screenState.overview) {
-                root.resetSelection();
-                root.forceActiveFocus();
-            }
-        }
-
-        function onOverviewPageRequested(delta: int): void {
-            root.setPage(root.page + delta);
-        }
-
-        target: root.screenState
-    }
-
     Keys.onEscapePressed: root.close()
+
+    Keys.onReleased: event => {
+        if ((event.key === Qt.Key_Alt || event.key === Qt.Key_AltGr) && root.screenState?.overviewAltTabActive) {
+            event.accepted = true;
+            root.commitAltTab();
+        }
+    }
 
     Keys.onPressed: event => {
         event.accepted = true;
 
         switch (event.key) {
+        case Qt.Key_Tab:
+            root.cycleInPage();
+            return;
         case Qt.Key_Left:
             root.moveSelection(-1, 0);
             return;
@@ -418,6 +394,72 @@ Item {
             root.jumpTo(id);
         else
             event.accepted = false;
+    }
+
+    // While it is up the previews are kept current, since a layout change (a swap, a resize
+    // from elsewhere) sends no event of its own. Both calls matter: toplevels carries each
+    // window's own geometry (what WindowCard draws), workspaces is what settles it after a
+    // move/split changes how many windows share the layout - either on its own can leave a
+    // preview showing a window's old, pre-change size
+    Timer {
+        interval: 500
+        repeat: true
+        triggeredOnStart: true
+        running: root.screenState.overview
+        onTriggered: {
+            Hyprland.refreshToplevels();
+            Hyprland.refreshWorkspaces();
+        }
+    }
+
+    Timer {
+        id: refreshTimer
+
+        interval: 350
+        onTriggered: {
+            Hyprland.refreshToplevels();
+            Hyprland.refreshWorkspaces();
+        }
+    }
+
+    Anim {
+        id: slideAnim
+
+        target: root
+        property: "slide"
+        to: 0
+        type: Anim.DefaultSpatial
+    }
+
+    Connections {
+        function onOverviewChanged(): void {
+            root.dragClient = null;
+            root.dragWs = -1;
+            root.dropWsId = -1;
+            root.dropTile = null;
+            root.swapClient = null;
+            root.pending = null;
+            if (root.screenState.overview) {
+                root.resetSelection();
+                root.forceActiveFocus();
+            } else if (root.screenState) {
+                root.screenState.overviewAltTabActive = false;
+            }
+        }
+
+        function onOverviewPageRequested(delta: int): void {
+            root.setPage(root.page + delta);
+        }
+
+        function onOverviewCycleRequested(): void {
+            root.cycleInPage();
+        }
+
+        function onOverviewCommitRequested(): void {
+            root.commitAltTab();
+        }
+
+        target: root.screenState
     }
 
     DragHandler {
