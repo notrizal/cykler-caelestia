@@ -24,6 +24,7 @@ Item {
     property ShellScreen screen: null
     property string source: Wallpapers.current
     property ShaderEffectSource currentCapture: capture1
+    property Item transitionFrom: null
     property real transitionProgress: 1
 
     onSourceChanged: {
@@ -31,7 +32,7 @@ Item {
 
         if (transitionProgress < 1) {
             currentCapture = currentCapture === capture1 ? capture2 : capture1;
-            currentCapture.sourceItem = transition;
+            currentCapture.sourceItem = transitionLoader.item ?? live;
         } else {
             currentCapture.sourceItem = live;
         }
@@ -60,7 +61,7 @@ Item {
 
         onScheduledUpdateCompleted: {
             visible = false;
-            transition.from = this;
+            root.transitionFrom = this;
             root.transitionProgress = 0;
             live.source = root.source;
             if (live.ready)
@@ -77,7 +78,7 @@ Item {
 
         onScheduledUpdateCompleted: {
             visible = false;
-            transition.from = this;
+            root.transitionFrom = this;
             root.transitionProgress = 0;
             live.source = root.source;
             if (live.ready)
@@ -99,16 +100,19 @@ Item {
         }
     }
 
-    ShaderEffect {
-        id: transition
-
-        property Item from
-        property Item to: root.transitionProgress < 1 ? live : null
-        property real progress: root.transitionProgress
+    Loader {
+        id: transitionLoader
 
         anchors.fill: parent
-        visible: root.transitionProgress < 1
-        vertexShader: Shaders.passthrough
-        fragmentShader: root.shader.url
+        active: root.transitionProgress < 1
+
+        sourceComponent: ShaderEffect {
+            property Item from: root.transitionFrom
+            property Item to: live
+            property real progress: root.transitionProgress
+
+            vertexShader: Shaders.passthrough
+            fragmentShader: root.shader.url
+        }
     }
 }

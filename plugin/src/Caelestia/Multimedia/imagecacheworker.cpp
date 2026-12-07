@@ -79,8 +79,11 @@ void ImageCacheWorker::touch(const QString& key) {
 
 void ImageCacheWorker::storeFile(
     const QString& key, const QString& path, const QSize& bucket, Qt::AspectRatioMode mode) {
-    if (QFile::exists(pathFor(key)))
+    const auto outPath = pathFor(key);
+    if (QFile::exists(outPath)) {
+        emit stored(key, QUrl::fromLocalFile(outPath));
         return;
+    }
 
     const auto image = ktx::readFitted(path, bucket, mode);
     if (image.isNull()) {
@@ -92,7 +95,12 @@ void ImageCacheWorker::storeFile(
 
 void ImageCacheWorker::storeImage(
     const QString& key, const QImage& image, const QSize& bucket, Qt::AspectRatioMode mode) {
-    if (QFile::exists(pathFor(key)) || image.isNull())
+    const auto outPath = pathFor(key);
+    if (QFile::exists(outPath)) {
+        emit stored(key, QUrl::fromLocalFile(outPath));
+        return;
+    }
+    if (image.isNull())
         return;
 
     store(key, ktx::fitted(image, bucket, mode));
@@ -100,8 +108,9 @@ void ImageCacheWorker::storeImage(
 
 void ImageCacheWorker::store(const QString& key, const QImage& image) {
     const auto data = ktx::encodeBc3(image);
+    const auto outPath = pathFor(key);
 
-    QSaveFile file(pathFor(key));
+    QSaveFile file(outPath);
     if (!file.open(QIODevice::WriteOnly) || file.write(data) != data.size() || !file.commit()) {
         qCWarning(lcCache).noquote() << "Failed to write" << file.fileName() << file.errorString();
         return;
@@ -116,6 +125,7 @@ void ImageCacheWorker::store(const QString& key, const QImage& image) {
 
     qCDebug(lcCache).noquote() << "Stored" << key << image.size() << data.size() << "bytes";
     evict();
+    emit stored(key, QUrl::fromLocalFile(outPath));
 }
 
 void ImageCacheWorker::reconcile() {

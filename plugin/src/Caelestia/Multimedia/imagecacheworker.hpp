@@ -6,6 +6,7 @@
 #include <qsize.h>
 #include <qsqldatabase.h>
 #include <qstring.h>
+#include <qurl.h>
 
 namespace caelestia::shell::multimedia {
 
@@ -20,6 +21,9 @@ public:
     void touch(const QString& key);
     void storeFile(const QString& key, const QString& path, const QSize& bucket, Qt::AspectRatioMode mode);
     void storeImage(const QString& key, const QImage& image, const QSize& bucket, Qt::AspectRatioMode mode);
+
+signals:
+    void stored(const QString& key, const QUrl& path);
 
 private:
     void store(const QString& key, const QImage& image);

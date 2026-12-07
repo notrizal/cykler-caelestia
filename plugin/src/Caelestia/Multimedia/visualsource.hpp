@@ -7,10 +7,12 @@
 #include <qquickitem.h>
 #include <qrect.h>
 #include <qsize.h>
+#include <qtimer.h>
 #include <qurl.h>
 #include <qvideoframe.h>
 
 #include <atomic>
+#include <memory>
 
 namespace caelestia::shell::multimedia {
 
@@ -35,6 +37,7 @@ class VisualSource : public QObject {
     Q_PROPERTY(QObject* videoOutput READ videoOutput WRITE setVideoOutput NOTIFY videoOutputChanged)
     // A QML item to use for the size of the loaded media
     Q_PROPERTY(QQuickItem* sizeSource READ sizeSource WRITE setSizeSource NOTIFY sizeSourceChanged)
+    Q_PROPERTY(bool needsVideoOutput READ needsVideoOutput NOTIFY needsVideoOutputChanged)
 
 public:
     enum class Type : quint8 {
@@ -52,9 +55,11 @@ public:
     Q_ENUM(FillMode)
 
     explicit VisualSource(QObject* parent = nullptr);
+    ~VisualSource() override;
 
     [[nodiscard]] Type type() const;
     [[nodiscard]] bool videoReady() const;
+    [[nodiscard]] bool needsVideoOutput() const;
     [[nodiscard]] QSize sourceSize() const;
     [[nodiscard]] QRectF imageRect() const;
     [[nodiscard]] QUrl imagePath() const;
@@ -87,8 +92,16 @@ signals:
     void fillModeChanged();
     void videoOutputChanged();
     void sizeSourceChanged();
+    void needsVideoOutputChanged();
 
 private:
+    static void enqueuePreview(VisualSource* src);
+    static void dequeuePreview(VisualSource* src);
+    static void pumpPreviewQueue();
+
+    void ensurePlayer();
+    void updateNeedsVideoOutput();
+    void releasePreviewSlot();
     void setType(Type type);
     void setVideoReady(bool videoReady);
     void setSourceSize(const QSize& sourceSize);
@@ -107,6 +120,8 @@ private:
 
     Type m_type = Type::Unknown;
     bool m_videoReady = false;
+    bool m_needsVideoOutput = false;
+    bool m_holdingPreviewSlot = false;
     QSize m_sourceSize;
     QRectF m_imageRect;
     bool m_scalable = false;
@@ -126,7 +141,8 @@ private:
     QPointer<QQuickWindow> m_window;
     QMetaObject::Connection m_windowConn;
     QMetaObject::Connection m_sinkConn;
-    QMediaPlayer m_player;
+    QTimer m_previewTimeout;
+    std::unique_ptr<QMediaPlayer> m_player;
 };
 
 } // namespace caelestia::shell::multimedia

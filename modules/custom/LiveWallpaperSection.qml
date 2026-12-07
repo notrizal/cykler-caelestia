@@ -90,7 +90,7 @@ ColumnLayout {
         last: true
         icon: "smart_display"
         label: Tr.tr("Playback status")
-        subtext: Tr.tr("Hardware decode: VA-API (via QT_FFMPEG_DECODING_HW_DEVICE_TYPES)")
+        subtext: Tr.tr("Hardware decode: Auto (VA-API when supported)")
         value: root.statusText
     }
 }

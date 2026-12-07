@@ -1,10 +1,13 @@
 #include "visualsource.hpp"
 
 #include <qcoreevent.h>
+#include <qlist.h>
 #include <qmimedatabase.h>
 #include <qquickwindow.h>
 #include <qscopeguard.h>
 #include <qvideosink.h>
+
+#include <algorithm>
 
 #include "imagecache.hpp"
 #include "ktxencoder.hpp"
@@ -13,10 +16,137 @@ namespace caelestia::shell::multimedia {
 
 using Qt::StringLiterals::operator""_s;
 
+namespace {
+
+constexpr int k_maxConcurrentPreviews = 2;
+QList<QPointer<VisualSource>> s_previewQueue;
+int s_activePreviews = 0;
+
+} // namespace
+
 VisualSource::VisualSource(QObject* parent)
     : QObject(parent) {
-    m_player.setLoops(QMediaPlayer::Infinite);
-    QObject::connect(&m_player, &QMediaPlayer::mediaStatusChanged, this, &VisualSource::onMediaStatusChanged);
+    m_previewTimeout.setSingleShot(true);
+    m_previewTimeout.setInterval(6000);
+    QObject::connect(&m_previewTimeout, &QTimer::timeout, this, [this] {
+        if (m_holdingPreviewSlot && !m_playing) {
+            unload();
+            releasePreviewSlot();
+        }
+    });
+
+    QObject::connect(
+        ImageCache::instance(), &ImageCache::stored, this, [this](const QString& key, const QUrl& path) {
+            if (m_type == Type::Live && !m_key.isEmpty() && key == m_key) {
+                m_preview = path;
+                if (!m_playing && m_position == 0) {
+                    setImagePath(path);
+                    setVideoReady(false);
+                    updateNeedsVideoOutput();
+                }
+            }
+        });
+}
+
+VisualSource::~VisualSource() {
+    dequeuePreview(this);
+    releasePreviewSlot();
+    QObject::disconnect(m_sinkConn);
+    unload();
+    m_player.reset();
+}
+
+void VisualSource::enqueuePreview(VisualSource* src) {
+    if (!src)
+        return;
+    for (const auto& entry : std::as_const(s_previewQueue)) {
+        if (entry == src)
+            return;
+    }
+    s_previewQueue.append(src);
+    pumpPreviewQueue();
+}
+
+void VisualSource::dequeuePreview(VisualSource* src) {
+    s_previewQueue.removeIf([src](const QPointer<VisualSource>& entry) {
+        return !entry || entry == src;
+    });
+}
+
+void VisualSource::pumpPreviewQueue() {
+    while (s_activePreviews < k_maxConcurrentPreviews && !s_previewQueue.isEmpty()) {
+        auto* src = s_previewQueue.takeFirst().data();
+        if (!src || src->m_holdingPreviewSlot || src->m_playing)
+            continue;
+        if (src->m_type != Type::Live || !src->m_preview.isEmpty())
+            continue;
+
+        src->m_holdingPreviewSlot = true;
+        ++s_activePreviews;
+        src->syncPlayer();
+    }
+}
+
+void VisualSource::releasePreviewSlot() {
+    if (!m_holdingPreviewSlot)
+        return;
+
+    m_holdingPreviewSlot = false;
+    m_previewTimeout.stop();
+    s_activePreviews = std::max(0, s_activePreviews - 1);
+    updateNeedsVideoOutput();
+    pumpPreviewQueue();
+}
+
+void VisualSource::ensurePlayer() {
+    if (m_player)
+        return;
+
+    m_player = std::make_unique<QMediaPlayer>(this);
+    m_player->setLoops(QMediaPlayer::Infinite);
+    QObject::connect(m_player.get(), &QMediaPlayer::mediaStatusChanged, this, &VisualSource::onMediaStatusChanged);
+    QObject::connect(
+        m_player.get(), &QMediaPlayer::errorOccurred, this, [this](QMediaPlayer::Error, const QString&) {
+            m_loading = false;
+            unload();
+            releasePreviewSlot();
+            updateNeedsVideoOutput();
+        });
+
+    if (m_videoOutput) {
+        m_player->setVideoOutput(m_videoOutput);
+        if (const auto* sink = m_player->videoSink()) {
+            m_sinkConn = QObject::connect(
+                sink, &QVideoSink::videoFrameChanged, this,
+                [this](const QVideoFrame& frame) {
+                    if (!frame.isValid())
+                        return;
+
+                    QMetaObject::invokeMethod(
+                        this,
+                        [this, frame, generation = m_generation.load()] {
+                            if (generation == m_generation && m_type == Type::Live)
+                                onVideoFrame(frame);
+                        },
+                        Qt::QueuedConnection);
+                },
+                Qt::DirectConnection);
+        }
+    }
+}
+
+bool VisualSource::needsVideoOutput() const {
+    return m_needsVideoOutput;
+}
+
+void VisualSource::updateNeedsVideoOutput() {
+    const bool needed =
+        m_type == Type::Live && (m_playing || m_holdingPreviewSlot || (m_videoReady && m_imagePath.isEmpty()));
+    if (m_needsVideoOutput == needed)
+        return;
+
+    m_needsVideoOutput = needed;
+    emit needsVideoOutputChanged();
 }
 
 VisualSource::Type VisualSource::type() const {
@@ -114,23 +244,30 @@ void VisualSource::setVideoOutput(QObject* videoOutput) {
     m_videoOutput = videoOutput;
     emit videoOutputChanged();
 
-    m_player.setVideoOutput(m_videoOutput);
-    if (const auto* sink = m_player.videoSink())
-        m_sinkConn = QObject::connect(
-            sink, &QVideoSink::videoFrameChanged, this,
-            [this](const QVideoFrame& frame) {
-                if (!frame.isValid())
-                    return;
+    if (m_player) {
+        m_player->setVideoOutput(m_videoOutput);
+        if (const auto* sink = m_player->videoSink())
+            m_sinkConn = QObject::connect(
+                sink, &QVideoSink::videoFrameChanged, this,
+                [this](const QVideoFrame& frame) {
+                    if (!frame.isValid())
+                        return;
 
-                QMetaObject::invokeMethod(
-                    this,
-                    [this, frame, generation = m_generation.load()] {
-                        if (generation == m_generation && m_type == Type::Live)
-                            onVideoFrame(frame);
-                    },
-                    Qt::QueuedConnection);
-            },
-            Qt::DirectConnection);
+                    QMetaObject::invokeMethod(
+                        this,
+                        [this, frame, generation = m_generation.load()] {
+                            if (generation == m_generation && m_type == Type::Live)
+                                onVideoFrame(frame);
+                        },
+                        Qt::QueuedConnection);
+                },
+                Qt::DirectConnection);
+    }
+
+    if (m_videoOutput)
+        syncPlayer();
+    else if (!m_needsVideoOutput && m_player && m_player->source().isEmpty())
+        m_player.reset();
 }
 
 QQuickItem* VisualSource::sizeSource() const {
@@ -167,6 +304,7 @@ void VisualSource::setType(Type type) {
 
     m_type = type;
     emit typeChanged();
+    updateNeedsVideoOutput();
 }
 
 void VisualSource::setVideoReady(bool videoReady) {
@@ -301,66 +439,134 @@ void VisualSource::onVideoFrame(const QVideoFrame& frame) {
     if (m_videoReady && m_playing)
         return;
 
+    m_previewTimeout.stop();
     setVideoReady(true);
     setImagePath({});
 
     if (!m_key.isEmpty() && ImageCache::instance()->lookup(m_key).isEmpty())
         ImageCache::instance()->store(m_key, frame.toImage(), m_bucket, aspectMode());
 
-    if (!m_playing)
+    if (!m_playing) {
         unload();
+        releasePreviewSlot();
+    }
+    updateNeedsVideoOutput();
 }
 
 void VisualSource::onMediaStatusChanged(QMediaPlayer::MediaStatus status) {
+    if (m_loading && (status == QMediaPlayer::InvalidMedia || status == QMediaPlayer::NoMedia)) {
+        m_loading = false;
+        unload();
+        releasePreviewSlot();
+        updateNeedsVideoOutput();
+        return;
+    }
+
     // Stopping also reports LoadedMedia, so only react to loads started here
-    if (status != QMediaPlayer::LoadedMedia || !m_loading)
+    if (status != QMediaPlayer::LoadedMedia || !m_loading || !m_player)
         return;
 
     m_loading = false;
     if (m_position > 0)
-        m_player.setPosition(m_position);
+        m_player->setPosition(m_position);
 
     if (m_playing)
-        m_player.play();
+        m_player->play();
     else
-        m_player.pause();
+        m_player->pause();
 }
 
 void VisualSource::syncPlayer() {
     const auto url = m_type == Type::Live ? QUrl::fromLocalFile(localPath()) : QUrl();
-    if (!m_player.source().isEmpty() && m_player.source() != url)
+    if (m_player && !m_player->source().isEmpty() && m_player->source() != url)
         unload();
 
-    if (url.isEmpty())
+    if (url.isEmpty()) {
+        dequeuePreview(this);
+        releasePreviewSlot();
+        updateNeedsVideoOutput();
         return;
+    }
 
-    if (m_player.source() == url) {
+    if (m_playing) {
+        dequeuePreview(this);
+        releasePreviewSlot();
+        updateNeedsVideoOutput();
+
+        if (!m_videoOutput)
+            return;
+
+        ensurePlayer();
+        if (m_player->source() == url) {
+            if (!m_loading)
+                m_player->play();
+            return;
+        }
+
+        m_loading = true;
+        m_player->setSource(url);
+        return;
+    }
+
+    if (m_player && m_player->source() == url) {
         if (m_loading)
             return;
 
-        if (m_playing) {
-            m_player.play();
-        } else if (m_videoReady) {
-            m_position = m_player.position();
+        if (m_videoReady) {
+            m_position = m_player->position();
             unload();
         }
+        if (m_position == 0 && !m_preview.isEmpty()) {
+            setImagePath(m_preview);
+            setVideoReady(false);
+        }
+        updateNeedsVideoOutput();
+        return;
+    }
 
+    if (!m_preview.isEmpty()) {
+        dequeuePreview(this);
+        releasePreviewSlot();
+        if (m_position == 0) {
+            setImagePath(m_preview);
+            setVideoReady(false);
+        }
+        updateNeedsVideoOutput();
         return;
     }
 
     const auto previewPending = m_sizeSource && m_key.isEmpty();
-    if (m_playing || (!previewPending && m_preview.isEmpty())) {
-        m_loading = true;
-        m_player.setSource(url);
+    if (previewPending) {
+        updateNeedsVideoOutput();
+        return;
     }
+
+    if (!m_holdingPreviewSlot) {
+        enqueuePreview(this);
+        updateNeedsVideoOutput();
+        return;
+    }
+
+    updateNeedsVideoOutput();
+    if (!m_videoOutput)
+        return;
+
+    ensurePlayer();
+    m_loading = true;
+    m_previewTimeout.start();
+    m_player->setSource(url);
 }
 
 void VisualSource::unload() {
-    if (m_player.source().isEmpty())
+    m_previewTimeout.stop();
+    m_loading = false;
+    if (!m_player || m_player->source().isEmpty())
         return;
 
     ++m_generation;
-    m_player.setSource({});
+    m_player->stop();
+    m_player->setSource({});
+    updateNeedsVideoOutput();
 }
 
 QString VisualSource::localPath() const {
