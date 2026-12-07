@@ -17,3 +17,5 @@
    - `components/controls/CircularProgress.qml`, `StyledProgressBar.qml`, `StyledSlider.qml`: gate `waveProgress` animations on `visible` and running state.
    - `modules/background/Background.qml`, `modules/background/FloorEqualizer.qml`: unload `FloorEqualizer` behind tiled/fullscreen windows and settle `FrameAnimation` during silence until `Audio.cava.values` changes.
    - `plugin/src/Caelestia/Blobs/blobshape.cpp`, `plugin/src/Caelestia/Blobs/shaders/blob.frag`: skip paint nodes and fragment rendering for empty/unindexed `BlobShape` items (`myIndex == -2`).
+2. **Monitor Black-Screen Safety Guard** (`fix(monitors): never disable all connected displays on restore or hotplug`)
+   - `services/Monitors.qml`: block `sendSpecs()` and `restoreSaved()` from disabling all connected real displays, skip `verifyTimer` drift resend on disabled outputs, and automatically re-enable `eDP-*` (or first connected output) via `ensureActiveDisplay()` on startup or hot-unplug.

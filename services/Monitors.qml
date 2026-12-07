@@ -41,6 +41,32 @@ Singleton {
         return root.sourceMonitors().filter(m => m && !(m.disabled ?? false));
     }
 
+    function isSyntheticMonitor(mon: var): bool {
+        const name = String(mon?.name || "");
+        return name === "" || name === "FALLBACK" || name.startsWith("HEADLESS-");
+    }
+
+    function realMonitors(): var {
+        return root.sourceMonitors().filter(m => m && !root.isSyntheticMonitor(m));
+    }
+
+    function ensureActiveDisplay(): void {
+        const real = root.realMonitors();
+        if (real.length === 0 || real.some(m => !(m.disabled ?? false)))
+            return;
+
+        const target = real.find(m => /^eDP-/i.test(String(m.name || ""))) ?? real[0];
+        if (!target)
+            return;
+
+        root.sendSpecs([root.specFor(target, {
+            disabled: false,
+            mirror: "",
+            x: 0,
+            y: 0
+        })]);
+    }
+
     // A display showing a copy of another one has no place of its own in the
     // desktop, so it is not part of the arrangement.
     function isMirroring(mon: var): bool {
@@ -618,8 +644,24 @@ Singleton {
     function sendSpecs(specs: var): void {
         if (!specs || specs.length === 0)
             return;
-        Hypr.extras.batchMessage(specs.map(root.monitorCommand));
-        root.lastApplied = specs;
+
+        let toSend = specs;
+        const real = root.realMonitors();
+        if (real.length > 0) {
+            const wouldEnable = real.some(m => {
+                const s = toSend.find(x => x.name === m.name);
+                return s ? !s.disabled : !(m.disabled ?? false);
+            });
+            if (!wouldEnable) {
+                console.warn("Monitors: blocked batch that would disable all connected displays");
+                toSend = toSend.filter(s => !s.disabled);
+                if (toSend.length === 0)
+                    return;
+            }
+        }
+
+        Hypr.extras.batchMessage(toSend.map(root.monitorCommand));
+        root.lastApplied = toSend;
         Hyprctl.update();
         verifyTimer.restart();
     }
@@ -679,8 +721,23 @@ Singleton {
     }
 
     function restoreSaved(): void {
-        if (root.confirming || root.savedSpecs.length === 0)
+        if (root.confirming || root.savedSpecs.length === 0) {
+            root.ensureActiveDisplay();
             return;
+        }
+
+        const real = root.realMonitors();
+        if (real.length === 0)
+            return;
+
+        const wouldEnable = real.some(m => {
+            const saved = root.savedSpecs.find(s => s.name === m.name);
+            return saved ? !saved.disabled : !(m.disabled ?? false);
+        });
+        if (!wouldEnable) {
+            root.ensureActiveDisplay();
+            return;
+        }
 
         const specs = root.savedSpecs.filter(spec => {
             const mon = root.findMonitorByName(spec.name);
@@ -959,7 +1016,7 @@ Singleton {
 
             const drift = specs.filter(spec => {
                 const mon = root.findMonitorByName(spec.name);
-                return mon && (Math.round(mon.x ?? 0) !== Math.round(spec.x) || Math.round(mon.y ?? 0) !== Math.round(spec.y));
+                return mon && !spec.disabled && (Math.round(mon.x ?? 0) !== Math.round(spec.x) || Math.round(mon.y ?? 0) !== Math.round(spec.y));
             });
             if (drift.length === 0)
                 return;
@@ -1029,5 +1086,14 @@ Singleton {
         }
 
         target: Hypr
+    }
+
+    Connections {
+        function onMonitorsChanged(): void {
+            if (!root.confirming)
+                root.ensureActiveDisplay();
+        }
+
+        target: Hyprctl
     }
 }
