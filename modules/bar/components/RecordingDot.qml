@@ -36,7 +36,7 @@ StyledRect {
 
         // Held steady when animations are switched off in Power & battery
         SequentialAnimation on opacity {
-            running: Recorder.running && !Recorder.paused && PowerSaving.animations
+            running: root.visible && Recorder.running && !Recorder.paused && PowerSaving.animations
             loops: Animation.Infinite
 
             onRunningChanged: {

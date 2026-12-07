@@ -19,3 +19,6 @@
    - `plugin/src/Caelestia/Blobs/blobshape.cpp`, `plugin/src/Caelestia/Blobs/shaders/blob.frag`: skip paint nodes and fragment rendering for empty/unindexed `BlobShape` items (`myIndex == -2`).
 2. **Monitor Black-Screen Safety Guard** (`fix(monitors): never disable all connected displays on restore or hotplug`)
    - `services/Monitors.qml`: block `sendSpecs()` and `restoreSaved()` from disabling all connected real displays, skip `verifyTimer` drift resend on disabled outputs, and automatically re-enable `eDP-*` (or first connected output) via `ensureActiveDisplay()` on startup or hot-unplug.
+3. **Hidden Notch/Bar Animation Idle-GPU Fix** (`fix(notch,bar): stop hidden download/recording/timer animations from redrawing idle GPU`)
+   - `modules/notch/DownloadSegment.qml`, `modules/bar/components/DownloadRing.qml`: gate indeterminate `RotationAnimator` and reset `Binding` on `root.visible && Downloads.busy` so idle hidden download indicators do not spin `QSGRenderThread` at 60 FPS.
+   - `modules/notch/RecordingSegment.qml`, `modules/bar/components/RecordingDot.qml`, `modules/bar/components/TimerRing.qml`: gate infinite opacity pulse animations on `root.visible`.

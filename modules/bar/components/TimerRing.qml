@@ -22,7 +22,7 @@ StyledRect {
     // Flashes once it has rung, so the count finishing is noticed even with the sound off. Held steady when
     // animations are switched off in Power & battery
     SequentialAnimation {
-        running: CountdownTimer.finished && PowerSaving.animations
+        running: root.visible && CountdownTimer.finished && PowerSaving.animations
         loops: Animation.Infinite
 
         onRunningChanged: {
