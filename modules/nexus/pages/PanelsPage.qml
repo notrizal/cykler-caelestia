@@ -3,6 +3,7 @@ import QtQuick.Layouts
 import Caelestia.Config
 import Caelestia.I18n
 import qs.components.controls
+import qs.services.custom
 import qs.modules.nexus.common
 
 // Sub-page numbers (openSubPage) refer to the order of the components in PageCompRegistry's Panels stack, so the
@@ -141,6 +142,13 @@ PageBase {
             text: Tr.tr("Taskbar")
             subtext: Config.bar.persistent ? Tr.tr("Always visible") : Config.bar.showOnHover ? Tr.tr("Reveal on hover") : Tr.tr("Reveal on drag")
             onClicked: root.nState.openSubPage(2)
+        }
+
+        NavRow {
+            icon: "view_carousel"
+            text: Tr.tr("Dock")
+            subtext: CustomConfig.dockEnabled ? Tr.trCtx("Enabled", "panel status") : Tr.trCtx("Disabled", "panel status")
+            onClicked: root.nState.openSubPage(24)
         }
 
         NavRow {

@@ -6,6 +6,7 @@ import Caelestia.Config
 import Caelestia.I18n
 import qs.components
 import qs.services
+import qs.modules.custom.dock
 import qs.modules.nexus.common
 import qs.modules.nexus.pages
 import qs.modules.nexus.pages.apps
@@ -158,6 +159,11 @@ QtObject {
                 // System resources card readings sub-page
                 Component {
                     SystemPanel {}
+                }
+
+                // Bottom application dock sub-page (index 24)
+                Component {
+                    DockPanel {}
                 }
             }
         },

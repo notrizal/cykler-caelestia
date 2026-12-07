@@ -18,6 +18,7 @@ StyledWindow {
     id: root
 
     readonly property alias bar: bar
+    readonly property alias dock: panels.dock
     readonly property alias interactionWrapper: interactions
 
     readonly property ScreenState screenState: ShellState.forScreen(screen)
@@ -39,21 +40,11 @@ StyledWindow {
     // Vertical offset for a panel hanging from the top or bottom edge: while the bar's middle is cut away the
     // frame is thinner there, so a panel sitting in that stretch moves back towards the screen edge to stay
     // attached to it. A panel over one of the bar's ends (or overlapping them) stays where it is.
-
-    function shiftFor(panel: Item, atTop: bool): real {
-        if (!(atTop ? bar.onTop : bar.onBottom))
-            return 0;
-
-        const left = panel.x + bar.insetLeft;
-        if (left < bar.middleStart || left + panel.width > bar.middleEnd)
-            return 0;
-
-        return (atTop ? -1 : 1) * bar.cutDepth * middleProg;
-    }
-
     readonly property real dashboardShift: shiftFor(panels.dashboard, panels.dashboard.atTop)
 
     readonly property real launcherShift: shiftFor(panels.launcher, panels.launcher.atTop)
+
+    readonly property real dockShift: shiftFor(panels.dock, false)
 
     readonly property real notchShift: shiftFor(panels.notch, true)
 
@@ -80,21 +71,6 @@ StyledWindow {
     readonly property real badgeCx: width - (bar.insetRight + borderRounding * (1 - Math.SQRT1_2)) / 2
     readonly property real badgeCy: (bar.insetTop + borderRounding * (1 - Math.SQRT1_2)) / 2
 
-    Behavior on badgeProg {
-        Anim {
-            type: Anim.FastSpatial
-        }
-    }
-
-    // Opening or closing the sidebar counts as having seen what's in it
-    Connections {
-        target: root.screenState
-
-        function onSidebarChanged(): void {
-            Notifs.markSeen();
-        }
-    }
-
     readonly property int dragMaskPadding: {
         if (focusGrab.active || panels.popouts.isDetached)
             return 0;
@@ -109,11 +85,27 @@ StyledWindow {
         return Math.max(...thresholds);
     }
 
+    // The same move for the notch going into / out of the bar. It uses the same animation as middleProg and starts
+    // in the same instant, so the frame, the notch and its content stay in step.
+    property real notchMorph: desktopEmpty ? 1 : 0
+
+    function shiftFor(panel: Item, atTop: bool): real {
+        if (!(atTop ? bar.onTop : bar.onBottom))
+            return 0;
+
+        const left = panel.x + bar.insetLeft;
+        if (left < bar.middleStart || left + panel.width > bar.middleEnd)
+            return 0;
+
+        return (atTop ? -1 : 1) * bar.cutDepth * middleProg;
+    }
+
     onHasFullscreenChanged: {
         screenState.launcher = false;
         screenState.session = false;
         screenState.dashboard = false;
         panels.popouts.close();
+        panels.dock.closeAllPopups();
     }
 
     name: "drawers"
@@ -133,6 +125,12 @@ StyledWindow {
     anchors.left: true
     anchors.right: true
 
+    Behavior on badgeProg {
+        Anim {
+            type: Anim.FastSpatial
+        }
+    }
+
     Behavior on fsTransitionProg {
         Anim {}
     }
@@ -145,10 +143,6 @@ StyledWindow {
         }
     }
 
-    // The same move for the notch going into / out of the bar. It uses the same animation as middleProg and starts
-    // in the same instant, so the frame, the notch and its content stay in step.
-    property real notchMorph: desktopEmpty ? 1 : 0
-
     Behavior on notchMorph {
         Anim {
             type: Anim.DefaultEffects
@@ -157,6 +151,15 @@ StyledWindow {
 
     Behavior on surfaceColour {
         CAnim {}
+    }
+
+    // Opening or closing the sidebar counts as having seen what's in it
+    Connections {
+        function onSidebarChanged(): void {
+            Notifs.markSeen();
+        }
+
+        target: root.screenState
     }
 
     Region {
@@ -195,6 +198,8 @@ StyledWindow {
                 return true;
             if (panels.popouts.currentName.startsWith("traymenu") && (panels.popouts.current as StackView)?.depth > 1)
                 return true;
+            if (panels.dock.menuOpen || panels.dock.pinnedPreviewOpen)
+                return true;
             return false;
         }
         windows: [root]
@@ -204,6 +209,7 @@ StyledWindow {
             root.screenState.sidebar = false;
             root.screenState.dashboard = false;
             panels.popouts.hasCurrent = false;
+            panels.dock.closeAllPopups();
             bar.closeTray();
         }
     }
@@ -279,6 +285,14 @@ StyledWindow {
             panel: panels.dashboard
             deformAmount: 0.1
             y: panels.dashboard.y + bar.insetTop + root.dashboardShift
+        }
+
+        PanelBg {
+            id: dockBg
+
+            panel: panels.dock
+            deformAmount: 0.1
+            y: panels.dock.y + bar.insetTop + root.dockShift
         }
 
         PanelBg {
@@ -433,9 +447,19 @@ StyledWindow {
             screenState: root.screenState
             bar: bar
             borderThickness: root.borderThickness
+            fullscreen: root.hasFullscreen
 
             utilities.horizontalStretch: (sidebarBg.rawDeformMatrix.m11 - 1) / 2 + 1
             utilities.deformMatrix: utilsBg.rawDeformMatrix
+
+            dock.transform: [
+                Matrix4x4 {
+                    matrix: dockBg.deformMatrix
+                },
+                Translate {
+                    y: root.dockShift
+                }
+            ]
 
             dashboard.transform: [
                 Matrix4x4 {

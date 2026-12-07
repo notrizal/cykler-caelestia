@@ -10,6 +10,7 @@ Scope {
 
         CustomConfig;
         WallpaperPauser;
+        DockService;
         BluetoothPower;
         IdleInhibitor;
         DiscordPresence;

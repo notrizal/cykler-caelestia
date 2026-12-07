@@ -18,6 +18,17 @@ Singleton {
     property bool liveWallpaperPauseWithMultipleWindows: true
     property real liveWallpaperAreaThreshold: 0.7
 
+    property bool dockEnabled: true
+    property string dockVisibility: "DodgeWindows"
+    property string dockHoverEffect: "Magnification"
+    property string dockActiveClickAction: "DoNothing"
+    property int dockIconSize: 36
+    property int dockPreviewDelay: 160
+    property int dockHideDelay: 350
+    property bool dockPerMonitorWindows: true
+    property var dockPinnedApps: []
+    property var dockExcludedScreens: []
+
     function loadFromText(text: string): void {
         let data = {};
         try {
@@ -40,6 +51,18 @@ Singleton {
         else
             root.liveWallpaperAreaThreshold = 0.7;
 
+        const dk = (data.dock && typeof data.dock === "object" && !Array.isArray(data.dock)) ? data.dock : {};
+        root.dockEnabled = typeof dk.enabled === "boolean" ? dk.enabled : true;
+        root.dockVisibility = ["AlwaysShow", "Floating", "AutoHide", "DodgeWindows"].includes(dk.visibility) ? dk.visibility : "DodgeWindows";
+        root.dockHoverEffect = ["Magnification", "Highlight"].includes(dk.hoverEffect) ? dk.hoverEffect : "Magnification";
+        root.dockActiveClickAction = ["Minimize", "DoNothing"].includes(dk.activeClickAction) ? dk.activeClickAction : "DoNothing";
+        root.dockIconSize = (typeof dk.iconSize === "number" && isFinite(dk.iconSize)) ? Math.max(24, Math.min(72, Math.round(dk.iconSize))) : 36;
+        root.dockPreviewDelay = (typeof dk.previewDelay === "number" && isFinite(dk.previewDelay)) ? Math.max(40, Math.min(1000, Math.round(dk.previewDelay))) : 160;
+        root.dockHideDelay = (typeof dk.hideDelay === "number" && isFinite(dk.hideDelay)) ? Math.max(80, Math.min(2000, Math.round(dk.hideDelay))) : 350;
+        root.dockPerMonitorWindows = typeof dk.perMonitorWindows === "boolean" ? dk.perMonitorWindows : true;
+        root.dockPinnedApps = Array.isArray(dk.pinnedApps) ? dk.pinnedApps.filter(v => typeof v === "string") : [];
+        root.dockExcludedScreens = Array.isArray(dk.excludedScreens) ? dk.excludedScreens.filter(v => typeof v === "string") : [];
+
         root.syncing = false;
         root.loaded = true;
     }
@@ -57,6 +80,19 @@ Singleton {
             pauseOnBattery: root.liveWallpaperPauseOnBattery,
             pauseWithMultipleWindows: root.liveWallpaperPauseWithMultipleWindows,
             areaThreshold: root.liveWallpaperAreaThreshold
+        });
+        const existingDock = (out.dock && typeof out.dock === "object" && !Array.isArray(out.dock)) ? out.dock : {};
+        out.dock = Object.assign({}, existingDock, {
+            enabled: root.dockEnabled,
+            visibility: root.dockVisibility,
+            hoverEffect: root.dockHoverEffect,
+            activeClickAction: root.dockActiveClickAction,
+            iconSize: root.dockIconSize,
+            previewDelay: root.dockPreviewDelay,
+            hideDelay: root.dockHideDelay,
+            perMonitorWindows: root.dockPerMonitorWindows,
+            pinnedApps: [...root.dockPinnedApps],
+            excludedScreens: [...root.dockExcludedScreens]
         });
         root.rawData = out;
         configFile.setText(`${JSON.stringify(out, null, 4)}\n`);
@@ -88,6 +124,77 @@ Singleton {
         if (root.liveWallpaperAreaThreshold === clamped)
             return;
         root.liveWallpaperAreaThreshold = clamped;
+        root.scheduleSave();
+    }
+
+    function setDockEnabled(v: bool): void {
+        if (root.dockEnabled === v)
+            return;
+        root.dockEnabled = v;
+        root.scheduleSave();
+    }
+
+    function setDockVisibility(v: string): void {
+        if (!["AlwaysShow", "Floating", "AutoHide", "DodgeWindows"].includes(v) || root.dockVisibility === v)
+            return;
+        root.dockVisibility = v;
+        root.scheduleSave();
+    }
+
+    function setDockHoverEffect(v: string): void {
+        if (!["Magnification", "Highlight"].includes(v) || root.dockHoverEffect === v)
+            return;
+        root.dockHoverEffect = v;
+        root.scheduleSave();
+    }
+
+    function setDockActiveClickAction(v: string): void {
+        if (!["Minimize", "DoNothing"].includes(v) || root.dockActiveClickAction === v)
+            return;
+        root.dockActiveClickAction = v;
+        root.scheduleSave();
+    }
+
+    function setDockIconSize(v: int): void {
+        const clamped = Math.max(24, Math.min(72, Math.round(v)));
+        if (root.dockIconSize === clamped)
+            return;
+        root.dockIconSize = clamped;
+        root.scheduleSave();
+    }
+
+    function setDockPreviewDelay(v: int): void {
+        const clamped = Math.max(40, Math.min(1000, Math.round(v)));
+        if (root.dockPreviewDelay === clamped)
+            return;
+        root.dockPreviewDelay = clamped;
+        root.scheduleSave();
+    }
+
+    function setDockHideDelay(v: int): void {
+        const clamped = Math.max(80, Math.min(2000, Math.round(v)));
+        if (root.dockHideDelay === clamped)
+            return;
+        root.dockHideDelay = clamped;
+        root.scheduleSave();
+    }
+
+    function setDockPerMonitorWindows(v: bool): void {
+        if (root.dockPerMonitorWindows === v)
+            return;
+        root.dockPerMonitorWindows = v;
+        root.scheduleSave();
+    }
+
+    function setDockPinnedApps(v: var): void {
+        const next = Array.isArray(v) ? v.filter(item => typeof item === "string") : [];
+        root.dockPinnedApps = next;
+        root.scheduleSave();
+    }
+
+    function setDockExcludedScreens(v: var): void {
+        const next = Array.isArray(v) ? v.filter(item => typeof item === "string") : [];
+        root.dockExcludedScreens = next;
         root.scheduleSave();
     }
 
