@@ -40,3 +40,20 @@
 8. **Null-Screen Hotplug, Menu Parent, & FileDialog Layout Guards** (`fix(ui,screens): guard null screen states on hotplug, Menu parents, and FileDialog layout`)
    - `services/{Screens,ShellState,Brightness}.qml`, `daemons/Shortcuts.qml`: filter out empty `wl_output` screen names until `xdg_output.done`, add safe active screen/monitor fallbacks, and guard `ShellState.forActive()` in shortcuts/IPC.
    - `components/controls/Menu.qml`, `components/filedialog/{DialogButtons,FolderContents}.qml`: guard null `attachTo`/`parent` in `Menu` and prevent filter overflow / uneven button sizing in `FileDialog`.
+9. **Notch Music Filter** (`feat(notch): filter notch music display to dedicated music players`)
+   - `services/custom/CustomConfig.qml`: persist `notch.musicPlayersOnly` in `custom.json` (`true` by default).
+   - `services/Players.qml`: track dedicated music players separately (`musicPlayerKeywords`, `musicUrlHosts`, `activeMusicPlayer`, `recentMusicPlayer`, `maybeNotifyMusicTrackChanged`) with 3-arg `trackChanged(title, artist, player)`.
+   - `modules/notch/{Wrapper,Pill}.qml`, `modules/nexus/{pages/panels/NotchPanel.qml,SettingsIndex.qml}`: bind notch music readout to dedicated music players when `CustomConfig.notchMusicPlayersOnly` is enabled and expose the toggle in Nexus (`Panels -> Notch`).
+10. **Drawer Hover/Scroll Toggles & Click-to-Activate Notifications** (`feat(drawers,notifs): add panel hover/scroll toggles and click-to-activate notifications`)
+   - `services/custom/CustomConfig.qml`: persist `drawers.{dashboardShowOnScroll,sidebarShowOnScroll,utilitiesShowOnHover,utilitiesShowOnScroll}` in `custom.json`.
+   - `modules/drawers/{Interactions,ContentWindow}.qml`, `modules/nexus/pages/panels/{DashboardPanel,SidebarPanel,UtilitiesPanel}.qml`, `modules/nexus/SettingsIndex.qml`: support `Hover` / `Scroll` / `Off` edge reveal modes per panel.
+   - `services/{NotifData,Notifs}.qml`, `modules/notifications/Notification.qml`, `modules/sidebar/{Notif,NotifGroupList}.qml`, `modules/utilities/cards/Toggles.qml`: left-click notification activation (`NotifData.activate()`), right-click expand toggle, close button, and `desktopEntry` persistence.
+11. **LaunchTracker** (`feat(launch): add LaunchTracker to open apps on their launch workspace`)
+   - `services/custom/LaunchTracker.qml`, `modules/ServiceLoader.qml`: match launched desktop entries against newly mapped windows (including deferred classes) and return windows silently to the workspace they were launched from (`Hypr.moveWindowToWorkspace`).
+   - `services/custom/DockService.qml`, `modules/launcher/{services/Apps.qml,Content.qml,items/AppItem.qml}`: pass screen/monitor context when launching from dock or launcher.
+12. **Display Projection Switcher (`Super + P`)** (`feat(display): add Super+P display projection panel with safe monitor switching`)
+   - `modules/custom/displayproject/Wrapper.qml`, `modules/drawers/{Panels,ContentWindow,Regions}.qml`: bottom-right projection switcher (`PC screen only`, `Duplicate`, `Extend`, `Second screen only`) with 2s auto-apply and keyboard navigation.
+   - `services/Monitors.qml`, `modules/ServiceLoader.qml`, `components/ScreenState.qml`, `daemons/Shortcuts.qml`, `services/Hypr.qml`: Hyprland Lua `SUPER + P` bind, HPD bounce handling, contiguous batch staging (`sanitizeSpecsForSend`), saved extend arrangement restore, and preserved black-screen safety guards.
+13. **Global Floating Window Mode** (`feat(window): add global floating window mode switcher`)
+   - `services/custom/CustomConfig.qml`, `services/custom/WindowMode.qml`, `modules/ServiceLoader.qml`: toggle all existing and newly opened windows between tiling and floating via Hyprland Lua `hl.dsp.window.{float,resize,center}` and IPC (`windowMode`).
+   - `modules/nexus/{pages/WallpaperAndStyle.qml,SettingsIndex.qml}`: expose `Floating window mode` toggle under `Wallpaper & style -> Windows`.
