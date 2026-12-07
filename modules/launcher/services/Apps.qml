@@ -3,13 +3,15 @@ pragma Singleton
 import Quickshell
 import Caelestia.Config
 import Caelestia.Models
+import qs.services
 import qs.utils
 
 Searcher {
     id: root
 
-    function launch(entry: DesktopEntry): void {
+    function launch(entry: DesktopEntry, screen = undefined): void {
         appDb.incrementFrequency(entry.id);
+        LaunchTracker.trackEntry(entry, screen ?? null, null);
 
         if (entry.runInTerminal)
             Quickshell.execDetached({

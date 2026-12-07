@@ -72,6 +72,7 @@ Item {
     signal multiWindowClicked(var itemRef, var appData)
     signal contextMenuRequested(var itemRef, var appData)
     signal middleClickLaunched(var itemRef, var appData)
+    signal launchRequested(var entry)
     signal dragStarted(var itemRef, real startX, real currentX)
     signal dragMoved(var itemRef, real currentX)
     signal dragFinished(var itemRef, real currentX)
@@ -442,7 +443,7 @@ Item {
                 if (event.button === Qt.MiddleButton) {
                     if (root.canLaunch) {
                         root.startLaunchPulse();
-                        DockService.launchEntry(root.modelData.entry);
+                        root.launchRequested(root.modelData.entry);
                         root.middleClickLaunched(root, root.modelData);
                     }
                     return;
@@ -451,7 +452,7 @@ Item {
                 if (root.windowCount === 0) {
                     if (root.canLaunch) {
                         root.startLaunchPulse();
-                        DockService.launchEntry(root.modelData.entry);
+                        root.launchRequested(root.modelData.entry);
                     }
                 } else if (root.windowCount === 1) {
                     const win = root.windows[0];

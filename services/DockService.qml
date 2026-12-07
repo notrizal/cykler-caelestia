@@ -125,9 +125,11 @@ Singleton {
         GlobalConfig.dock.pinnedApps = list;
     }
 
-    function launchEntry(entry: DesktopEntry): void {
+    function launchEntry(entry: DesktopEntry, monitor = undefined): void {
         if (!entry)
             return;
+
+        LaunchTracker.trackEntry(entry, monitor ?? null, null);
 
         if (entry.runInTerminal) {
             Quickshell.execDetached({
@@ -139,9 +141,12 @@ Singleton {
         }
     }
 
-    function launchAction(action: var, entry: DesktopEntry): void {
+    function launchAction(action: var, entry: DesktopEntry, monitor = undefined): void {
         if (!action)
             return;
+
+        if (entry)
+            LaunchTracker.trackEntry(entry, monitor ?? null, action);
 
         if (entry?.runInTerminal && action.command && action.command.length > 0) {
             Quickshell.execDetached({

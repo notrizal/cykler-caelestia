@@ -93,7 +93,7 @@ Item {
                     else
                         currentItem.modelData.onClicked(list.currentList);
                 } else {
-                    Apps.launch(currentItem.modelData);
+                    Apps.launch(currentItem.modelData, root.screenState.modelData);
                     root.screenState.launcher = false;
                 }
             }

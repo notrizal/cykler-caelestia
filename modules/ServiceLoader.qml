@@ -19,6 +19,7 @@ Scope {
         Brightness;
         UpdateChecker;
         SpecialWorkspaceGuard;
+        LaunchTracker;
         ResourceHistory;
         WallpaperPauser;
         Weather.reload();

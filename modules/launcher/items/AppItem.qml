@@ -21,7 +21,7 @@ Item {
     StateLayer {
         radius: Tokens.rounding.large
         onClicked: {
-            Apps.launch(root.modelData);
+            Apps.launch(root.modelData, root.screenState.modelData);
             root.screenState.launcher = false;
         }
     }

@@ -464,6 +464,7 @@ Item {
                     }
 
                     onMiddleClickLaunched: root.closeAllPopups()
+                    onLaunchRequested: entry => DockService.launchEntry(entry, root.monitor)
                     onDragStarted: (itemRef, startX, currentX) => root.beginDrag(itemRef, startX, currentX)
                     onDragMoved: (itemRef, currentX) => root.updateDrag(currentX)
                     onDragFinished: (itemRef, currentX) => root.endDrag(currentX, true)
@@ -551,7 +552,7 @@ Item {
 
             if (actionId === "launch" && appData.entry) {
                 root.triggerLaunchPulse(appData.key);
-                DockService.launchEntry(appData.entry);
+                DockService.launchEntry(appData.entry, root.monitor);
             } else if (actionId === "minimize") {
                 const wins = appData.windows ?? [];
                 if (appData.minimizedOnly) {
@@ -573,7 +574,7 @@ Item {
             if (!appData || !desktopAction)
                 return;
             root.triggerLaunchPulse(appData.key);
-            DockService.launchAction(desktopAction, appData.entry);
+            DockService.launchAction(desktopAction, appData.entry, root.monitor);
         }
 
         onCloseRequested: root.closeAllPopups()
