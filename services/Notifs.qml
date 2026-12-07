@@ -26,11 +26,6 @@ Singleton {
     // whatever is restored at startup counts as unread until the sidebar is opened
     property real seenAt: 0
     readonly property int unreadCount: notClosed.filter(n => n.time.getTime() > seenAt).length
-
-    function markSeen(): void {
-        seenAt = Date.now();
-    }
-
     property bool loaded
 
     // NOTE(fork): emitted once a notification has arrived and been wrapped, and again whenever a
@@ -38,6 +33,10 @@ Singleton {
     // listens for it so it can show the notification - and claim its popup - without the server
     // having to know the notch exists; see services/NotchIsland.qml.
     signal notified(notif: var)
+
+    function markSeen(): void {
+        seenAt = Date.now();
+    }
 
     function hasFullscreen(): bool {
         for (const monitor of Hypr.monitors.values) {
@@ -131,6 +130,7 @@ Singleton {
                     body: n.body,
                     appIcon: n.appIcon,
                     appName: n.appName,
+                    desktopEntry: n.desktopEntry,
                     image: n.image,
                     expireTimeout: n.expireTimeout,
                     urgency: n.urgency,

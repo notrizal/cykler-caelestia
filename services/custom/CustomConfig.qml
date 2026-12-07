@@ -20,6 +20,11 @@ Singleton {
 
     property bool notchMusicPlayersOnly: true
 
+    property bool dashboardShowOnScroll: false
+    property bool sidebarShowOnScroll: false
+    property bool utilitiesShowOnHover: true
+    property bool utilitiesShowOnScroll: false
+
     property bool dockEnabled: true
     property string dockVisibility: "DodgeWindows"
     property string dockHoverEffect: "Magnification"
@@ -56,6 +61,12 @@ Singleton {
         const nt = (data.notch && typeof data.notch === "object" && !Array.isArray(data.notch)) ? data.notch : {};
         root.notchMusicPlayersOnly = typeof nt.musicPlayersOnly === "boolean" ? nt.musicPlayersOnly : true;
 
+        const dr = (data.drawers && typeof data.drawers === "object" && !Array.isArray(data.drawers)) ? data.drawers : {};
+        root.dashboardShowOnScroll = typeof dr.dashboardShowOnScroll === "boolean" ? dr.dashboardShowOnScroll : false;
+        root.sidebarShowOnScroll = typeof dr.sidebarShowOnScroll === "boolean" ? dr.sidebarShowOnScroll : false;
+        root.utilitiesShowOnHover = typeof dr.utilitiesShowOnHover === "boolean" ? dr.utilitiesShowOnHover : true;
+        root.utilitiesShowOnScroll = typeof dr.utilitiesShowOnScroll === "boolean" ? dr.utilitiesShowOnScroll : false;
+
         const dk = (data.dock && typeof data.dock === "object" && !Array.isArray(data.dock)) ? data.dock : {};
         root.dockEnabled = typeof dk.enabled === "boolean" ? dk.enabled : true;
         root.dockVisibility = ["AlwaysShow", "Floating", "AutoHide", "DodgeWindows"].includes(dk.visibility) ? dk.visibility : "DodgeWindows";
@@ -89,6 +100,13 @@ Singleton {
         const existingNotch = (out.notch && typeof out.notch === "object" && !Array.isArray(out.notch)) ? out.notch : {};
         out.notch = Object.assign({}, existingNotch, {
             musicPlayersOnly: root.notchMusicPlayersOnly
+        });
+        const existingDrawers = (out.drawers && typeof out.drawers === "object" && !Array.isArray(out.drawers)) ? out.drawers : {};
+        out.drawers = Object.assign({}, existingDrawers, {
+            dashboardShowOnScroll: root.dashboardShowOnScroll,
+            sidebarShowOnScroll: root.sidebarShowOnScroll,
+            utilitiesShowOnHover: root.utilitiesShowOnHover,
+            utilitiesShowOnScroll: root.utilitiesShowOnScroll
         });
         const existingDock = (out.dock && typeof out.dock === "object" && !Array.isArray(out.dock)) ? out.dock : {};
         out.dock = Object.assign({}, existingDock, {
@@ -140,6 +158,34 @@ Singleton {
         if (root.notchMusicPlayersOnly === v)
             return;
         root.notchMusicPlayersOnly = v;
+        root.scheduleSave();
+    }
+
+    function setDashboardShowOnScroll(v: bool): void {
+        if (root.dashboardShowOnScroll === v)
+            return;
+        root.dashboardShowOnScroll = v;
+        root.scheduleSave();
+    }
+
+    function setSidebarShowOnScroll(v: bool): void {
+        if (root.sidebarShowOnScroll === v)
+            return;
+        root.sidebarShowOnScroll = v;
+        root.scheduleSave();
+    }
+
+    function setUtilitiesShowOnHover(v: bool): void {
+        if (root.utilitiesShowOnHover === v)
+            return;
+        root.utilitiesShowOnHover = v;
+        root.scheduleSave();
+    }
+
+    function setUtilitiesShowOnScroll(v: bool): void {
+        if (root.utilitiesShowOnScroll === v)
+            return;
+        root.utilitiesShowOnScroll = v;
         root.scheduleSave();
     }
 

@@ -8,6 +8,7 @@ import qs.components
 import qs.components.controls
 import qs.components.misc
 import qs.services
+import qs.services.custom
 import qs.modules.nexus
 import qs.modules.nexus.common
 
@@ -45,6 +46,24 @@ PageBase {
         }
     ]
 
+    readonly property list<MenuItem> revealItems: [
+        MenuItem {
+            text: Tr.trCtx("Hover", "edge reveal mode")
+            icon: "mouse"
+            value: "hover"
+        },
+        MenuItem {
+            text: Tr.trCtx("Scroll", "edge reveal mode")
+            icon: "swap_vert"
+            value: "scroll"
+        },
+        MenuItem {
+            text: Tr.trCtx("Off", "edge reveal mode")
+            icon: "block"
+            value: "off"
+        }
+    ]
+
     title: Tr.tr("Dashboard")
     isSubPage: true
 
@@ -67,11 +86,16 @@ PageBase {
             onToggled: GlobalConfig.dashboard.enabled = checked
         }
 
-        ToggleRow {
-            text: Tr.tr("Show on hover")
-            subtext: Tr.tr("Reveal when the cursor reaches the screen edge")
-            checked: Config.dashboard.showOnHover
-            onToggled: GlobalConfig.dashboard.showOnHover = checked
+        SelectRow {
+            // SEARCH: show on hover scroll edge open reveal
+            label: Tr.tr("Reveal on edge")
+            subtext: CustomConfig.dashboardShowOnScroll ? (Config.dashboard.edge === PanelEdge.Bottom ? Tr.tr("Scroll up at the screen edge to open, scroll down to close") : Tr.tr("Scroll down at the screen edge to open, scroll up to close")) : Config.dashboard.showOnHover ? Tr.tr("Reveal when the cursor reaches the screen edge") : Tr.tr("Open with a drag or shortcut only")
+            menuItems: root.revealItems
+            active: CustomConfig.dashboardShowOnScroll ? root.revealItems[1] : Config.dashboard.showOnHover ? root.revealItems[0] : root.revealItems[2]
+            onSelected: item => {
+                GlobalConfig.dashboard.showOnHover = item.value === "hover";
+                CustomConfig.setDashboardShowOnScroll(item.value === "scroll");
+            }
         }
 
         ToggleRow {

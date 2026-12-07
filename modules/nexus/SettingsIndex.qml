@@ -329,8 +329,8 @@ QtObject {
             path: [1],
             title: Tr.tr("Dashboard"),
             section: Tr.tr("General"),
-            label: Tr.tr("Show on hover"),
-            subtext: Tr.tr("Reveal when the cursor reaches the screen edge")
+            label: Tr.tr("Reveal on edge"),
+            keywords: "show on hover scroll edge open reveal"
         },
         {
             page: "panels",
@@ -778,15 +778,15 @@ QtObject {
             path: [4],
             title: Tr.tr("Sidebar"),
             section: Tr.tr("General"),
-            label: Tr.tr("Show on hover"),
-            subtext: Tr.tr("Reveal when the cursor reaches the screen edge, near the top")
+            label: Tr.tr("Reveal on edge"),
+            keywords: "show on hover scroll edge open reveal"
         },
         {
             page: "panels",
             path: [4],
             title: Tr.tr("Sidebar"),
             section: Tr.tr("General"),
-            label: Tr.tr("Hover trigger height"),
+            label: Tr.tr("Edge trigger height"),
             subtext: Tr.tr("How far down the edge triggers it, in pixels")
         },
         {
@@ -853,6 +853,14 @@ QtObject {
             section: Tr.tr("General"),
             label: Tr.tr("Enabled"),
             subtext: Tr.tr("Show the utilities panel")
+        },
+        {
+            page: "panels",
+            path: [5],
+            title: Tr.tr("Utilities"),
+            section: Tr.tr("General"),
+            label: Tr.tr("Reveal on edge"),
+            keywords: "show on hover scroll edge open reveal"
         },
         {
             page: "panels",

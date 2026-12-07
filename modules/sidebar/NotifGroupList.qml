@@ -62,7 +62,9 @@ LazyListView {
             required property int index
             required property NotifData modelData
 
+            property int startX
             property int startY
+            property bool dragged
 
             Component.onCompleted: modelData?.lock(this)
             Component.onDestruction: modelData?.unlock(this)
@@ -75,7 +77,7 @@ LazyListView {
             scale: LazyListView.removing || LazyListView.adding ? 0.7 : 1
 
             hoverEnabled: true
-            cursorShape: notifInner.body?.hoveredLink ? Qt.PointingHandCursor : pressed ? Qt.ClosedHandCursor : undefined
+            cursorShape: pressed ? Qt.ClosedHandCursor : Qt.PointingHandCursor
             acceptedButtons: Qt.LeftButton | Qt.RightButton | Qt.MiddleButton
             preventStealing: !root.expanded
             enabled: !(modelData?.closed ?? true)
@@ -84,17 +86,25 @@ LazyListView {
             drag.axis: Drag.XAxis
 
             onPressed: event => {
+                startX = event.x;
                 startY = event.y;
+                dragged = false;
                 if (event.button === Qt.RightButton)
                     root.requestToggleExpand(!root.expanded);
                 else if (event.button === Qt.MiddleButton)
                     modelData?.close();
             }
             onPositionChanged: event => {
-                if (pressed && !root.expanded) {
-                    const diffY = event.y - startY;
-                    if (Math.abs(diffY) > Config.notifs.expandThreshold)
-                        root.requestToggleExpand(diffY > 0);
+                if (pressed && (event.buttons & Qt.LeftButton)) {
+                    if (Math.abs(x) > 4 || Math.abs(event.x - startX) > 4)
+                        dragged = true;
+                    if (!root.expanded) {
+                        const diffY = event.y - startY;
+                        if (Math.abs(diffY) > Config.notifs.expandThreshold) {
+                            dragged = true;
+                            root.requestToggleExpand(diffY > 0);
+                        }
+                    }
                 }
             }
             onReleased: event => {
@@ -102,6 +112,15 @@ LazyListView {
                     x = 0;
                 else
                     modelData?.close();
+            }
+            onClicked: event => {
+                if (event.button !== Qt.LeftButton || dragged)
+                    return;
+                if (notifInner.body?.hoveredLink)
+                    return;
+
+                modelData?.activate();
+                root.screenState.sidebar = false;
             }
 
             ParallelAnimation {
