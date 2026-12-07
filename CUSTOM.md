@@ -1,0 +1,19 @@
+# Custom-v2 Architecture & Patch Map
+
+- **Upstream Base Branch:** `main` (fast-forward mirror of `upstream/main`)
+- **Active Custom Branch:** `custom-v2` (rebased onto `main`, 1 atomic commit per feature)
+- **Archive Reference:** `archive/custom-v1` (tag `archive-custom-v1-2026-12-07`)
+
+## Rules for Future Changes
+1. Keep `main` 100% clean and identical to `upstream/main`.
+2. Isolate new custom features in `modules/custom/` and `services/custom/` with minimal 1–2 line hooks in upstream files.
+3. Store custom settings in `~/.config/caelestia/custom.json` (pure QML `FileView`) rather than modifying C++ config nodes (`plugin/src/Caelestia/Config/`) unless strictly required.
+4. Keep 1 atomic commit per feature/fix and rebase `custom-v2` on `main` when syncing upstream.
+
+## Active Patches
+1. **Idle-GPU & Notch Visualiser Optimization** (`perf(notch,ui): stop idle GPU redraws in visualisers, wave controls, and blobs`)
+   - `modules/notch/Pill.qml`: pause cover art spin, `Audio.cava`, and visualiser timer when paused (`mediaPlaying`), and collapse pill size to `0` when content is empty.
+   - `plugin/src/Caelestia/Components/visualiserbars.cpp`: skip duplicate `setValues()` updates so `settled` is not invalidated unnecessarily.
+   - `components/controls/CircularProgress.qml`, `StyledProgressBar.qml`, `StyledSlider.qml`: gate `waveProgress` animations on `visible` and running state.
+   - `modules/background/Background.qml`, `modules/background/FloorEqualizer.qml`: unload `FloorEqualizer` behind tiled/fullscreen windows and settle `FrameAnimation` during silence until `Audio.cava.values` changes.
+   - `plugin/src/Caelestia/Blobs/blobshape.cpp`, `plugin/src/Caelestia/Blobs/shaders/blob.frag`: skip paint nodes and fragment rendering for empty/unindexed `BlobShape` items (`myIndex == -2`).

@@ -79,6 +79,9 @@ Item {
         const s = root.styleSetting;
         return s === "wave" || s === "line" ? s : "bars";
     }
+    property bool settled: false
+    // The bars' eased heights. The wave styles ease the raw levels themselves (VisualiserWave)
+    property var shown: []
 
     function shape(v: real): real {
         switch (root.response) {
@@ -124,43 +127,6 @@ Item {
         return Math.max(1, available / root.barCount * 0.25);
     }
 
-    implicitHeight: root.maxBarHeight
-    // Faded rather than hidden: the sampling below stops with visibility, and it is what notices
-    // the sound coming back
-    opacity: !root.autoHide || root.hearing ? 1 : 0
-
-    Behavior on opacity {
-        Anim {
-            type: Anim.DefaultEffects
-        }
-    }
-
-    // Cava, and the PipeWire capture behind it, only runs while something references it
-    ServiceRef {
-        service: PowerSaving.pauseVisualisers ? null : Audio.cava
-    }
-
-    // Stepped every frame (capped to PowerSaving.visualiserFrameMs on battery) rather than from a timer at the
-    // decorative rate: sampled at 30 a second, then eased over a few more of those ticks, the spectrum both
-    // stepped visibly and trailed the music by a good tenth of a second
-    FrameAnimation {
-        property real pending: 0
-
-        running: root.visible && !PowerSaving.pauseVisualisers
-
-        onTriggered: {
-            pending += frameTime;
-            if (pending * 1000 < PowerSaving.visualiserFrameMs)
-                return;
-            const dt = Math.min(0.1, pending);
-            pending = 0;
-            root.step(dt);
-        }
-    }
-
-    // The bars' eased heights. The wave styles ease the raw levels themselves (VisualiserWave)
-    property var shown: []
-
     function step(dt: real): void {
         const values = Audio.cava.values;
         const n = root.barCount;
@@ -180,6 +146,7 @@ Item {
         if (changed)
             root.levels = next;
 
+        let moving = false;
         if (root.style === "bars") {
             // Rates per second: quick to rise so a hit lands on the beat, slower to fall so it doesn't
             // flicker. The smoothness setting stretches both, and 0 (or animations off) snaps
@@ -188,7 +155,7 @@ Item {
             const down = snap ? 1 : 1 - Math.exp(-dt * 14 / root.smoothness);
             const prev = root.shown;
             const eased = new Array(n);
-            let moving = prev.length !== n;
+            moving = prev.length !== n;
             for (let i = 0; i < n; i++) {
                 const p = prev[i] ?? 0;
                 const t = next[i];
@@ -201,12 +168,60 @@ Item {
                 root.shown = eased;
         }
 
-        if (root.colourMode === "chroma" && PowerSaving.animations)
+        if (root.colourMode === "chroma" && PowerSaving.animations && (root.hearing || !root.autoHide))
             root.hueShift = (root.hueShift + dt / 20) % 1;
 
         if (loudest > root.silenceLevel) {
             root.hearing = true;
             silenceTimer.restart();
+        } else if (!changed && !moving && (!root.hearing || (!root.autoHide && root.colourMode !== "chroma"))) {
+            root.settled = true;
+        }
+    }
+
+    implicitHeight: root.maxBarHeight
+    // Faded rather than hidden: the sampling below stops with visibility, and it is what notices
+    // the sound coming back
+    opacity: !root.autoHide || root.hearing ? 1 : 0
+    onStyleChanged: settled = false
+    onColourModeChanged: settled = false
+    onBarCountChanged: settled = false
+
+    Behavior on opacity {
+        Anim {
+            type: Anim.DefaultEffects
+        }
+    }
+
+    // Cava, and the PipeWire capture behind it, only runs while something references it
+    ServiceRef {
+        service: PowerSaving.pauseVisualisers ? null : Audio.cava
+    }
+
+    Connections {
+        function onValuesChanged(): void {
+            if (root.settled)
+                root.settled = false;
+        }
+
+        target: Audio.cava
+    }
+
+    // Stepped every frame (capped to PowerSaving.visualiserFrameMs on battery) rather than from a timer at the
+    // decorative rate: sampled at 30 a second, then eased over a few more of those ticks, the spectrum both
+    // stepped visibly and trailed the music by a good tenth of a second
+    FrameAnimation {
+        property real pending: 0
+
+        running: root.visible && !PowerSaving.pauseVisualisers && !root.settled
+
+        onTriggered: {
+            pending += frameTime;
+            if (pending * 1000 < PowerSaving.visualiserFrameMs)
+                return;
+            const dt = Math.min(0.1, pending);
+            pending = 0;
+            root.step(dt);
         }
     }
 

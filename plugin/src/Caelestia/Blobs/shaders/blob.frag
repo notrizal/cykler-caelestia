@@ -260,7 +260,8 @@ void main() {
     // blend zones to prevent gaps (mergedSdf < smoothFactor means in blend)
     // myIndex == -1: inverted rect renders border-owned pixels
     // myIndex >= 0: individual rect renders its owned pixels
-    if (owner != myIndex && mergedSdf > smoothFactor)
+    // myIndex == -2: unindexed/empty rect owns nothing and must not overdraw the border
+    if (myIndex == -2 || (owner != myIndex && mergedSdf > smoothFactor))
         discard;
 
     float fw = fwidth(mergedSdf);

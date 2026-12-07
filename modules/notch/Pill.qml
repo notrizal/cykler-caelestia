@@ -37,6 +37,7 @@ Item {
 
     readonly property string trackTitle: root.local ? Music.title : Players.recentPlayer?.trackTitle ?? ""
     readonly property string trackArtist: root.local ? Music.artist : Players.recentPlayer?.trackArtist ?? ""
+    readonly property bool mediaPlaying: root.local ? Music.playing : (Players.recentPlayer?.isPlaying ?? false)
 
     // NOTE(fork): the activity last shown, kept while it fades out so the content is not pulled
     // out from under the fade, and so a switch straight from one activity to another has something
@@ -118,9 +119,9 @@ Item {
         return bars;
     }
 
-    implicitWidth: currentContent.implicitWidth + hPad * 2
+    implicitWidth: currentContent.implicitWidth > 0 && currentContent.implicitHeight > 0 ? currentContent.implicitWidth + hPad * 2 : 0
 
-    implicitHeight: currentContent.implicitHeight + vPad * 2
+    implicitHeight: currentContent.implicitWidth > 0 && currentContent.implicitHeight > 0 ? currentContent.implicitHeight + vPad * 2 : 0
 
     // An activity can be what brings the pill into being in the first place (the Wrapper only
     // loads it once the notch has something to show), in which case there is no change to catch
@@ -296,7 +297,7 @@ Item {
                 source: root.local ? Music.coverPath : Players.getArtUrl(Players.recentPlayer)
                 // Turns only while the pill is allowed to animate (the same rule as the visualiser): a rotating shape
                 // inside two effect layers redraws every frame, which was most of what music cost in the notch
-                spinning: root.live && (root.local ? Music.playing : (Players.recentPlayer?.isPlaying ?? false))
+                spinning: root.live && root.mediaPlaying
             }
 
             StyledText {
@@ -345,7 +346,7 @@ Item {
 
                 // Power Saver can pause audio capture; the bars then rest flat (see PowerSaving)
                 ServiceRef {
-                    service: !root.live || !root.showMedia ? null : Audio.cava
+                    service: !root.live || !root.showMedia || !root.mediaPlaying ? null : Audio.cava
                 }
 
                 VisualiserBars {
@@ -380,16 +381,24 @@ Item {
                     interval: PowerSaving.frameMs
                     repeat: true
                     triggeredOnStart: true
-                    running: root.showMedia && root.live
-                    onRunningChanged: last = Date.now()
+                    running: root.showMedia && root.live && (root.mediaPlaying || !bars.settled)
+                    onRunningChanged: {
+                        last = Date.now();
+                        if (!running && !root.mediaPlaying)
+                            visualiserWrapper.rest();
+                    }
                     onTriggered: {
                         const now = Date.now();
                         const dt = Math.min(0.25, (now - last) / 1000);
                         last = now;
 
-                        if (!root.cavaWarm)
-                            root.placeholderPhase += dt * 4;
-                        root.spectrum = root.cavaWarm ? root.sampleSpectrum(Audio.cava.values, root.barCount) : root.placeholderSpectrum(root.barCount);
+                        if (!root.mediaPlaying) {
+                            root.spectrum = Array(root.barCount).fill(0.2);
+                        } else {
+                            if (!root.cavaWarm)
+                                root.placeholderPhase += dt * 4;
+                            root.spectrum = root.cavaWarm ? root.sampleSpectrum(Audio.cava.values, root.barCount) : root.placeholderSpectrum(root.barCount);
+                        }
                         if (!bars.settled)
                             bars.advance(dt);
                     }
@@ -407,11 +416,16 @@ Item {
                             visualiserWrapper.rest();
                     }
 
+                    function onMediaPlayingChanged(): void {
+                        if (!root.mediaPlaying)
+                            visualiserWrapper.rest();
+                    }
+
                     target: root
                 }
 
                 Component.onCompleted: {
-                    if (!root.live)
+                    if (!root.live || !root.mediaPlaying)
                         rest();
                 }
             }

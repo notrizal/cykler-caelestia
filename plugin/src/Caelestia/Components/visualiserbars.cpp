@@ -168,6 +168,9 @@ QVector<double> VisualiserBars::values() const {
 }
 
 void VisualiserBars::setValues(const QVector<double>& values) {
+    if (m_targetValues == values)
+        return;
+
     m_targetValues = values;
 
     if (m_displayValues.size() != values.size())
