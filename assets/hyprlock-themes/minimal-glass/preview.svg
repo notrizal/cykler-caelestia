@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 360">
+  <defs>
+    <linearGradient id="bg2" x1="0" y1="1" x2="1" y2="0">
+      <stop offset="0%" stop-color="#141824"/>
+      <stop offset="50%" stop-color="#2b3654"/>
+      <stop offset="100%" stop-color="#1b2234"/>
+    </linearGradient>
+    <radialGradient id="spot" cx="50%" cy="38%" r="48%">
+      <stop offset="0%" stop-color="#c3d8ff" stop-opacity="0.22"/>
+      <stop offset="100%" stop-color="#141824" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="640" height="360" fill="url(#bg2)"/>
+  <rect width="640" height="360" fill="url(#spot)"/>
+  <text x="320" y="96" text-anchor="middle" fill="#c7cde0" font-family="sans-serif" font-size="14" letter-spacing="1">Monday, November 23</text>
+  <text x="320" y="182" text-anchor="middle" fill="#f0f4ff" font-family="sans-serif" font-size="88" font-weight="300">12:45</text>
+  <rect x="230" y="236" width="180" height="34" rx="17" fill="#181c28" fill-opacity="0.65" stroke="#a8c7fa" stroke-opacity="0.7" stroke-width="1.5"/>
+  <text x="320" y="257" text-anchor="middle" fill="#9ea6bb" font-family="sans-serif" font-size="11">Password</text>
+  <text x="320" y="324" text-anchor="middle" fill="#b4b9c8" font-family="monospace" font-size="8.5">♪ Midnight City — M83</text>
+  <text x="320" y="342" text-anchor="middle" fill="#a8c7fa" font-family="monospace" font-size="8">86%</text>
+</svg>

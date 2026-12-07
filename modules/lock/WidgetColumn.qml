@@ -69,6 +69,7 @@ ColumnLayout {
 
     // Guard against no (or all-zero) flexible widgets so the share below never divides by
     // zero - the fixed widgets' weights don't count, they don't use a share
+    readonly property bool hasFlexible: col.items.some(e => !col.autoSized.includes(e.id))
     readonly property real flexTotalWeight: col.items.filter(e => !col.autoSized.includes(e.id)).reduce((sum, e) => sum + e.weight, 0) || 1
 
     // The column's own spacing between items eats into the available height too - left out
@@ -76,13 +77,28 @@ ColumnLayout {
     // pushing the last widget slightly past the bottom of the lock screen
     readonly property real budget: Math.max(0, col.rootHeight - Math.max(0, col.visibleCount - 1) * col.spacing)
 
+    // When fixed-size widgets alone exceed the column budget (e.g. many auto-sized cards
+    // enabled or a shorter/scaled screen), scale their allocated heights proportionally so
+    // the column never overflows the main lock frame
+    readonly property real autoScale: col.autoHeight > col.budget && col.autoHeight > 0 ? col.budget / col.autoHeight : 1
+
+    function autoHeightOf(naturalHeight: real): real {
+        return Math.floor(naturalHeight * col.autoScale);
+    }
+
     // A flexible entry's share: the weight-slice of whatever budget is left after the
-    // fixed-size widgets have taken their natural heights
+    // fixed-size widgets have taken their allocated heights
     function shareOf(weight: real): real {
-        return Math.max(0, col.budget - col.autoHeight) / col.flexTotalWeight * weight;
+        return Math.max(0, col.budget - col.autoHeight * col.autoScale) / col.flexTotalWeight * weight;
     }
 
     Layout.fillWidth: true
+    Layout.preferredWidth: 0
+    Layout.minimumWidth: 0
+    Layout.fillHeight: true
+    Layout.preferredHeight: col.rootHeight
+    Layout.maximumHeight: col.rootHeight
+    Layout.minimumHeight: 0
     spacing: Tokens.spacing.medium
     // Safety net: if some widget's own minimum content still doesn't fit its share (a very
     // low weight, or a screen too short for anything else), clip rather than spill past the
@@ -107,11 +123,13 @@ ColumnLayout {
                     readonly property real share: col.shareOf(modelData.weight)
 
                     Layout.fillWidth: true
+                    Layout.minimumWidth: 0
                     // No Math.max against implicitHeight here - that let a widget whose
                     // content wants more room than its share force the whole column past the
                     // lock screen's edge. A fixed share plus clip (on this widget and the
                     // column) means content that doesn't fit gets clipped, never overflowed
                     Layout.preferredHeight: weatherWidget.share
+                    Layout.maximumHeight: weatherWidget.share
                     Layout.minimumHeight: 0
                     rootHeight: weatherWidget.share
                 }
@@ -123,13 +141,13 @@ ColumnLayout {
                     id: fetchWidget
 
                     required property var modelData
+                    readonly property real allocatedHeight: col.autoHeightOf(fetchWidget.implicitHeight)
 
                     Layout.fillWidth: true
-                    // Fixed at its natural content height (it sized itself before the
-                    // customisation system existed) - the fit-to-scale inside it is now
-                    // always 1, so nothing gets shrunk or clipped
-                    Layout.preferredHeight: fetchWidget.implicitHeight
-                    Layout.minimumHeight: fetchWidget.implicitHeight
+                    Layout.minimumWidth: 0
+                    Layout.preferredHeight: fetchWidget.allocatedHeight
+                    Layout.maximumHeight: fetchWidget.allocatedHeight
+                    Layout.minimumHeight: 0
                     rootHeight: col.rootHeight
                 }
             }
@@ -140,11 +158,13 @@ ColumnLayout {
                     id: networkWidget
 
                     required property var modelData
+                    readonly property real allocatedHeight: col.autoHeightOf(networkWidget.implicitHeight)
 
                     Layout.fillWidth: true
-                    // Fixed natural height, as above for Fetch
-                    Layout.preferredHeight: networkWidget.implicitHeight
-                    Layout.minimumHeight: networkWidget.implicitHeight
+                    Layout.minimumWidth: 0
+                    Layout.preferredHeight: networkWidget.allocatedHeight
+                    Layout.maximumHeight: networkWidget.allocatedHeight
+                    Layout.minimumHeight: 0
                 }
             }
 
@@ -154,9 +174,12 @@ ColumnLayout {
                     id: mediaWidget
 
                     required property var modelData
+                    readonly property real share: col.shareOf(modelData.weight)
 
                     Layout.fillWidth: true
-                    Layout.preferredHeight: col.shareOf(modelData.weight)
+                    Layout.minimumWidth: 0
+                    Layout.preferredHeight: mediaWidget.share
+                    Layout.maximumHeight: mediaWidget.share
                     Layout.minimumHeight: 0
                     lock: col.lock
                 }
@@ -168,11 +191,13 @@ ColumnLayout {
                     id: resourcesWidget
 
                     required property var modelData
+                    readonly property real allocatedHeight: col.autoHeightOf(resourcesWidget.implicitHeight)
 
                     Layout.fillWidth: true
-                    // Fixed natural height, as above for Fetch
-                    Layout.preferredHeight: resourcesWidget.implicitHeight
-                    Layout.minimumHeight: resourcesWidget.implicitHeight
+                    Layout.minimumWidth: 0
+                    Layout.preferredHeight: resourcesWidget.allocatedHeight
+                    Layout.maximumHeight: resourcesWidget.allocatedHeight
+                    Layout.minimumHeight: 0
                 }
             }
 
@@ -182,13 +207,15 @@ ColumnLayout {
                     id: batteryWidget
 
                     required property var modelData
+                    readonly property real allocatedHeight: col.autoHeightOf(batteryWidget.implicitHeight)
 
                     Layout.fillWidth: true
-                    // Fixed natural height, as above for Fetch - and when there's nothing to
-                    // show at all (no laptop battery) it's invisible and takes no height,
-                    // which the shares above recompute around via col.autoHeight
-                    Layout.preferredHeight: batteryWidget.implicitHeight
-                    Layout.minimumHeight: batteryWidget.implicitHeight
+                    Layout.minimumWidth: 0
+                    // When there's nothing to show at all (no laptop battery) it's invisible
+                    // and takes no height, which the shares above recompute around via col.autoHeight
+                    Layout.preferredHeight: batteryWidget.allocatedHeight
+                    Layout.maximumHeight: batteryWidget.allocatedHeight
+                    Layout.minimumHeight: 0
                 }
             }
 
@@ -198,10 +225,13 @@ ColumnLayout {
                     id: audioWidget
 
                     required property var modelData
+                    readonly property real allocatedHeight: col.autoHeightOf(audioWidget.implicitHeight)
 
                     Layout.fillWidth: true
-                    Layout.preferredHeight: audioWidget.implicitHeight
-                    Layout.minimumHeight: audioWidget.implicitHeight
+                    Layout.minimumWidth: 0
+                    Layout.preferredHeight: audioWidget.allocatedHeight
+                    Layout.maximumHeight: audioWidget.allocatedHeight
+                    Layout.minimumHeight: 0
                 }
             }
 
@@ -211,10 +241,13 @@ ColumnLayout {
                     id: dayWidget
 
                     required property var modelData
+                    readonly property real allocatedHeight: col.autoHeightOf(dayWidget.implicitHeight)
 
                     Layout.fillWidth: true
-                    Layout.preferredHeight: dayWidget.implicitHeight
-                    Layout.minimumHeight: dayWidget.implicitHeight
+                    Layout.minimumWidth: 0
+                    Layout.preferredHeight: dayWidget.allocatedHeight
+                    Layout.maximumHeight: dayWidget.allocatedHeight
+                    Layout.minimumHeight: 0
                 }
             }
 
@@ -224,11 +257,13 @@ ColumnLayout {
                     id: eventsWidget
 
                     required property var modelData
+                    readonly property real allocatedHeight: col.autoHeightOf(eventsWidget.implicitHeight)
 
                     Layout.fillWidth: true
-                    // Fixed natural height, as above for Fetch: a few rows at most
-                    Layout.preferredHeight: eventsWidget.implicitHeight
-                    Layout.minimumHeight: eventsWidget.implicitHeight
+                    Layout.minimumWidth: 0
+                    Layout.preferredHeight: eventsWidget.allocatedHeight
+                    Layout.maximumHeight: eventsWidget.allocatedHeight
+                    Layout.minimumHeight: 0
                 }
             }
 
@@ -238,13 +273,23 @@ ColumnLayout {
                     id: notifWidget
 
                     required property var modelData
+                    readonly property real share: col.shareOf(modelData.weight)
 
                     Layout.fillWidth: true
-                    Layout.preferredHeight: col.shareOf(modelData.weight)
+                    Layout.minimumWidth: 0
+                    Layout.preferredHeight: notifWidget.share
+                    Layout.maximumHeight: notifWidget.share
                     Layout.minimumHeight: 0
                     lock: col.lock
                 }
             }
         }
+    }
+
+    // Keep auto-only columns packed at normal spacing instead of stretching gaps when
+    // there is leftover vertical room
+    Item {
+        Layout.fillHeight: true
+        visible: !col.hasFlexible && col.autoHeight < col.budget
     }
 }

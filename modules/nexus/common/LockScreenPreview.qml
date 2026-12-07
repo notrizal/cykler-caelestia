@@ -29,7 +29,7 @@ Item {
     // there's no screen yet
     property real screenHeight: 1080
     readonly property real fullHeight: root.screenHeight * Tokens.sizes.lock.heightMult - Tokens.padding.extraLargeIncreased
-    readonly property real fullWidth: root.fullHeight * Tokens.sizes.lock.ratio - Tokens.padding.extraLargeIncreased
+    readonly property real fullWidth: root.screenHeight * Tokens.sizes.lock.heightMult * Tokens.sizes.lock.ratio - Tokens.padding.extraLargeIncreased
 
     readonly property real factor: (root.width - root.framePadding * 2) / Math.max(1, root.fullWidth)
 

@@ -1,0 +1,8 @@
+{
+    "id": "editorial",
+    "name": "Editorial Split",
+    "description": "Asymmetric Swiss poster typography with accent rule, host tag, live music telemetry, and bottom bar.",
+    "author": "Caelestia",
+    "preview": "preview.svg",
+    "config": "hyprlock.conf"
+}

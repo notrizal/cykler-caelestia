@@ -20,6 +20,7 @@ RowLayout {
     }
 
     Center {
+        rootHeight: root.height
         lock: root.lock
     }
 

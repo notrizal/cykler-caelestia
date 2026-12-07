@@ -179,6 +179,10 @@ WlSessionLockSurface {
         id: initAnim
 
         running: true
+        onFinished: {
+            lockContent.implicitWidth = Qt.binding(() => lockContent.targetWidth);
+            lockContent.implicitHeight = Qt.binding(() => lockContent.targetHeight);
+        }
 
         Anim {
             target: background
@@ -234,12 +238,12 @@ WlSessionLockSurface {
                 Anim {
                     target: lockContent
                     property: "implicitWidth"
-                    to: (root.screen?.height ?? 0) * lockContent.Tokens.sizes.lock.heightMult * lockContent.Tokens.sizes.lock.ratio
+                    to: lockContent.targetWidth
                 }
                 Anim {
                     target: lockContent
                     property: "implicitHeight"
-                    to: (root.screen?.height ?? 0) * lockContent.Tokens.sizes.lock.heightMult
+                    to: lockContent.targetHeight
                 }
             }
         }
@@ -248,10 +252,12 @@ WlSessionLockSurface {
     Item {
         id: background
 
+        readonly property bool hasScreencopy: !Config.lock.useWallpaper && ((screencopyLoader.item as ScreencopyView)?.hasContent ?? false)
+
         anchors.fill: parent
         opacity: 0
 
-        layer.enabled: true
+        layer.enabled: width > 0 && height > 0
         layer.effect: MultiEffect {
             autoPaddingEnabled: false
             blurEnabled: true
@@ -263,10 +269,30 @@ WlSessionLockSurface {
             blurMultiplier: 1
         }
 
-        Loader {
+        // Opaque base so a failed/pending capture never turns the lock surface transparent
+        // (leaking an unblurred desktop through session_lock_xray) or flashes pure black.
+        Rectangle {
             anchors.fill: parent
-            active: (root.screen?.name ?? "") !== ""
-            sourceComponent: Config.lock.useWallpaper ? wallpaperBackground : screencopyBackground
+            color: Colours.palette.m3surface
+        }
+
+        // Acts as primary background when useWallpaper is on, and as an automatic blurred fallback
+        // whenever ScreencopyView has no frame (e.g. compositor refuses capture after lock/DPMS).
+        Loader {
+            id: wallpaperLoader
+
+            anchors.fill: parent
+            active: (root.screen?.name ?? "") !== "" && (Config.lock.useWallpaper || !background.hasScreencopy)
+            sourceComponent: wallpaperBackground
+        }
+
+        Loader {
+            id: screencopyLoader
+
+            anchors.fill: parent
+            active: !Config.lock.useWallpaper && (root.screen?.name ?? "") !== ""
+            visible: background.hasScreencopy
+            sourceComponent: screencopyBackground
         }
     }
 
@@ -274,7 +300,25 @@ WlSessionLockSurface {
         id: screencopyBackground
 
         ScreencopyView {
+            id: screencopyView
+
             captureSource: root.screen
+
+            Component.onCompleted: {
+                if (!hasContent)
+                    retryTimer.start();
+            }
+
+            Timer {
+                id: retryTimer
+
+                interval: 150
+                repeat: false
+                onTriggered: {
+                    if (!screencopyView.hasContent && root.lock.locked && (root.screen?.name ?? "") !== "")
+                        screencopyView.captureFrame();
+                }
+            }
         }
     }
 
@@ -282,6 +326,7 @@ WlSessionLockSurface {
         id: wallpaperBackground
 
         WallpaperImpl {
+            allowVideo: Config.lock.useWallpaper
             paused: !PersistentState.wallpaperPlaying || (WallpaperPauser.pauseOnBattery && PowerSaving.onBattery)
         }
     }
@@ -291,6 +336,13 @@ WlSessionLockSurface {
 
         readonly property int size: lockIcon.implicitHeight + Tokens.padding.large * 4
         readonly property int radius: size / 4 * Tokens.rounding.scale
+        readonly property real screenW: root.width > 0 ? root.width : (root.screen?.width ?? 0)
+        readonly property real screenH: root.height > 0 ? root.height : (root.screen?.height ?? 0)
+        readonly property real maxWidth: Math.max(0, screenW - Tokens.padding.extraLargeIncreased * 2)
+        readonly property real maxHeight: Math.max(0, screenH - Tokens.padding.extraLargeIncreased * 2)
+        readonly property real targetHeight: Math.min(screenH * Tokens.sizes.lock.heightMult, maxHeight)
+        readonly property real targetWidth: Math.min(targetHeight * Tokens.sizes.lock.ratio, maxWidth)
+        readonly property real contentInset: Tokens.padding.extraLargeIncreased
 
         anchors.centerIn: parent
         implicitWidth: size
@@ -330,16 +382,24 @@ WlSessionLockSurface {
             rotation: 180
         }
 
-        Content {
-            id: content
+        Item {
+            id: contentClip
 
-            anchors.centerIn: parent
-            width: (root.screen?.height ?? 0) * Tokens.sizes.lock.heightMult * Tokens.sizes.lock.ratio - Tokens.padding.extraLargeIncreased
-            height: (root.screen?.height ?? 0) * Tokens.sizes.lock.heightMult - Tokens.padding.extraLargeIncreased
+            anchors.fill: parent
+            anchors.margins: lockContent.contentInset / 2
+            clip: true
 
-            lock: root
-            opacity: 0
-            scale: 0
+            Content {
+                id: content
+
+                anchors.centerIn: parent
+                width: Math.max(0, lockContent.targetWidth - lockContent.contentInset)
+                height: Math.max(0, lockContent.targetHeight - lockContent.contentInset)
+
+                lock: root
+                opacity: 0
+                scale: 0
+            }
         }
     }
 }

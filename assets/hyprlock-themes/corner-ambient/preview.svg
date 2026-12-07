@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 360">
+  <defs>
+    <linearGradient id="bg-a" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#192842"/>
+      <stop offset="55%" stop-color="#2e4870"/>
+      <stop offset="100%" stop-color="#171f33"/>
+    </linearGradient>
+  </defs>
+  <rect width="640" height="360" fill="url(#bg-a)"/>
+  <circle cx="380" cy="140" r="88" fill="#a8c7fa" fill-opacity="0.18"/>
+  <path d="M0 265 Q180 180 390 230 T640 190 L640 360 L0 360 Z" fill="#151d2e" fill-opacity="0.72"/>
+  <text x="602" y="34" text-anchor="end" fill="#edf0f7" font-family="monospace" font-size="9">♪ Midnight City — M83</text>
+  <text x="602" y="52" text-anchor="end" fill="#9bc2e6" font-family="monospace" font-size="9">86%</text>
+  <text x="38" y="274" fill="#ffffff" font-family="sans-serif" font-size="56" font-weight="700">12:45</text>
+  <text x="40" y="296" fill="#a8c7fa" font-family="sans-serif" font-size="12">Monday, 23 November</text>
+  <text x="40" y="316" fill="#c7cde0" font-family="monospace" font-size="9">Good afternoon</text>
+  <rect x="424" y="280" width="178" height="32" rx="16" fill="#1d2230" fill-opacity="0.82" stroke="#a8c7fa" stroke-opacity="0.7" stroke-width="1.5"/>
+  <text x="513" y="300" text-anchor="middle" fill="#b4b9c8" font-family="sans-serif" font-size="10">Unlock...</text>
+</svg>

@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 360">
+  <defs>
+    <linearGradient id="bg3" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#171923"/>
+      <stop offset="60%" stop-color="#202637"/>
+      <stop offset="100%" stop-color="#11131a"/>
+    </linearGradient>
+  </defs>
+  <rect width="640" height="360" fill="url(#bg3)"/>
+  <rect x="44" y="44" width="236" height="148" rx="14" fill="#1b1f2b" fill-opacity="0.82" stroke="#454c5e" stroke-opacity="0.6" stroke-width="1"/>
+  <rect x="60" y="64" width="4" height="108" rx="2" fill="#a8c7fa"/>
+  <text x="78" y="122" fill="#edf0f7" font-family="sans-serif" font-size="52" font-weight="700">12</text>
+  <text x="152" y="122" fill="#a8c7fa" font-family="sans-serif" font-size="52" font-weight="700">45</text>
+  <text x="80" y="148" fill="#b7bccb" font-family="monospace" font-size="10">MONDAY // 23 NOV 2026</text>
+  <text x="80" y="166" fill="#9bc2e6" font-family="monospace" font-size="9">user@hyprland</text>
+  <text x="596" y="294" text-anchor="end" fill="#edf0f7" font-family="monospace" font-size="8.5">♪ Midnight City — M83</text>
+  <text x="596" y="312" text-anchor="end" fill="#a8c7fa" font-family="monospace" font-size="8.5">86%</text>
+  <rect x="210" y="286" width="220" height="32" rx="10" fill="#1e222e" fill-opacity="0.9" stroke="#8e94a4" stroke-width="1.5"/>
+  <circle cx="290" cy="302" r="2.8" fill="#edf0f7"/>
+  <circle cx="303" cy="302" r="2.8" fill="#edf0f7"/>
+  <circle cx="316" cy="302" r="2.8" fill="#edf0f7"/>
+  <circle cx="329" cy="302" r="2.8" fill="#edf0f7"/>
+  <circle cx="342" cy="302" r="2.8" fill="#edf0f7"/>
+</svg>

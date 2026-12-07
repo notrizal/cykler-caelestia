@@ -61,6 +61,8 @@ ClipRect {
         anchors.verticalCenter: parent.verticalCenter
         anchors.margins: Tokens.padding.large
         spacing: Tokens.spacing.extraSmall
+        scale: Math.min(1, Math.max(0, root.height - Tokens.padding.medium * 2) / Math.max(1, layout.implicitHeight))
+        transformOrigin: Item.Center
 
         StyledText {
             Layout.fillWidth: true

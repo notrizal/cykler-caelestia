@@ -80,6 +80,7 @@ StyledRect {
     implicitHeight: row.implicitHeight + Tokens.padding.small * 2
     radius: Tokens.rounding.full
     color: Colours.tPalette.m3surfaceContainer
+    clip: true
 
     RowLayout {
         id: row

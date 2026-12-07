@@ -29,9 +29,9 @@ Scope {
 
         if (action === "lock") {
             if (!IdleInhibitor.preventLock)
-                lock.lock.locked = true;
+                lock.lockSessionImmediate();
         } else if (action === "unlock")
-            lock.lock.locked = false;
+            lock.unlockSession();
         else if (action === "dpms off") {
             // Return action ("dpms on") always runs; only the forward one is gated
             if (!IdleInhibitor.preventSleep)
@@ -47,15 +47,15 @@ Scope {
     Connections {
         function onAboutToSleep(): void {
             if (GlobalConfig.general.idle.lockBeforeSleep)
-                root.lock.lock.locked = true;
+                root.lock.lockSessionImmediate();
         }
 
         function onLockRequested(): void {
-            root.lock.lock.locked = true;
+            root.lock.lockSession();
         }
 
         function onUnlockRequested(): void {
-            root.lock.lock.unlock();
+            root.lock.unlockSession();
         }
 
         target: SessionManager

@@ -1,0 +1,8 @@
+{
+    "id": "ios-depth",
+    "name": "Horizon Vertical",
+    "description": "Giant two-tone vertical stacked clock with date capsule, music ticker, and floating glass input.",
+    "author": "Caelestia",
+    "preview": "preview.svg",
+    "config": "hyprlock.conf"
+}

@@ -5,6 +5,7 @@
 
 #include "settings/objectnode.hpp"
 #include "common.hpp"
+#include "enums.hpp"
 
 namespace caelestia::shell::config {
 
@@ -27,6 +28,20 @@ class LockConfig : public settings::ObjectNode {
     CONFIG_NODE(LockConfig, settings::ObjectNode)
 
     CONFIG_PROPERTY(bool, enabled, true)
+    // Which lock screen implementation handles locking the session
+    CONFIG_GLOBAL_ENUM_PROPERTY(LockBackend, backend, LockBackend::Caelestia)
+    // Built-in theme id (caelestia, minimal-glass, editorial) or user:<folder> inside hyprlockThemesDir
+    CONFIG_GLOBAL_PROPERTY(QString, hyprlockTheme, u"caelestia"_s)
+    // Directory containing custom community hyprlock theme subfolders (dotfiles)
+    CONFIG_GLOBAL_PROPERTY(QString, hyprlockThemesDir, u"~/.config/caelestia/hyprlock-themes"_s)
+    // Recolour hyprlock widgets and colors from Caelestia's Material 3 palette
+    CONFIG_GLOBAL_PROPERTY(bool, hyprlockSyncColours, true)
+    // Background override for generated hyprlock configs (follow theme, Caelestia wallpaper, or live screenshot)
+    CONFIG_GLOBAL_ENUM_PROPERTY(HyprlockBackgroundMode, hyprlockBackgroundMode, HyprlockBackgroundMode::FollowTheme)
+    // Material 3 Expressive animation preset injected into generated hyprlock.conf
+    CONFIG_GLOBAL_ENUM_PROPERTY(HyprlockAnimationPreset, hyprlockAnimation, HyprlockAnimationPreset::Expressive)
+    // Show Caelestia's animated lock squircle and compositor blur bridge before/after hyprlock
+    CONFIG_GLOBAL_PROPERTY(bool, hyprlockTransitions, true)
     CONFIG_PROPERTY(bool, useWallpaper, false)
     CONFIG_PROPERTY(bool, recolourLogo, true)
     CONFIG_GLOBAL_PROPERTY(bool, enableFprint, true)

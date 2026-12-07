@@ -81,6 +81,10 @@ ENUM(WallpaperTransition,
     // clang-format on
 )
 
+ENUM(LockBackend, Caelestia, Hyprlock)
+ENUM(HyprlockBackgroundMode, FollowTheme, Wallpaper, Screenshot)
+ENUM(HyprlockAnimationPreset, Expressive, Snappy, ThemeDefault)
+
 #undef ENUM
 
 } // namespace caelestia::shell::config

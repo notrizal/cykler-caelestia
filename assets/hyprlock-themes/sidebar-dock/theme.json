@@ -1,0 +1,8 @@
+{
+    "id": "sidebar-dock",
+    "name": "Side Panel Dock",
+    "description": "Caelestia-style left translucent dock keeping the right side of your wallpaper unobstructed.",
+    "author": "Caelestia",
+    "preview": "preview.svg",
+    "config": "hyprlock.conf"
+}

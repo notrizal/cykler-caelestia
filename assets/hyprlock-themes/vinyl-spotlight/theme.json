@@ -1,0 +1,8 @@
+{
+    "id": "vinyl-spotlight",
+    "name": "Music Spotlight",
+    "description": "Atmospheric blurred canvas spotlighting live MPRIS Now Playing metadata above a floating password pill.",
+    "author": "Caelestia",
+    "preview": "preview.svg",
+    "config": "hyprlock.conf"
+}

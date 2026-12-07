@@ -98,6 +98,8 @@ StyledRect {
                 anchors.right: parent.right
                 anchors.verticalCenter: parent.verticalCenter
                 spacing: Tokens.spacing.medium
+                scale: Math.min(1, parent.height / Math.max(1, layout.implicitHeight))
+                transformOrigin: Item.Center
 
                 transform: resourcesTranslate
                 opacity: root.sessionControlsShown ? 0 : 1

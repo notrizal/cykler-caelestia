@@ -1,0 +1,8 @@
+{
+    "id": "bento-dashboard",
+    "name": "Bento Caelestia",
+    "description": "Multi-card Material 3 Bento grid with clock, live Now Playing music, avatar, and system telemetry.",
+    "author": "Caelestia",
+    "preview": "preview.svg",
+    "config": "hyprlock.conf"
+}

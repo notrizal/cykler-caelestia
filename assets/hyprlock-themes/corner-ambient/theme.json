@@ -1,0 +1,8 @@
+{
+    "id": "corner-ambient",
+    "name": "Ambient Corner",
+    "description": "Minimal blur showcasing your full wallpaper with corner typography, music pill, and compact prompt.",
+    "author": "Caelestia",
+    "preview": "preview.svg",
+    "config": "hyprlock.conf"
+}

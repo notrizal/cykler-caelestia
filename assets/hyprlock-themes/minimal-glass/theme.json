@@ -1,0 +1,8 @@
+{
+    "id": "minimal-glass",
+    "name": "Minimal Glass",
+    "description": "Heavy frosted blur with oversized clock typography, floating pill input, and subtle media status.",
+    "author": "Caelestia",
+    "preview": "preview.svg",
+    "config": "hyprlock.conf"
+}

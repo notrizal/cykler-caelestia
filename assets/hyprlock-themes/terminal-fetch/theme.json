@@ -1,0 +1,8 @@
+{
+    "id": "terminal-fetch",
+    "name": "Cyber Terminal",
+    "description": "Floating monospace terminal window with window control dots, system fetch lines, and terminal input.",
+    "author": "Caelestia",
+    "preview": "preview.svg",
+    "config": "hyprlock.conf"
+}

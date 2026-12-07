@@ -1,0 +1,8 @@
+{
+    "id": "caelestia",
+    "name": "Caelestia Material",
+    "description": "Centered Material 3 glass card with profile avatar, greeting, battery, and synced palette.",
+    "author": "Caelestia",
+    "preview": "preview.svg",
+    "config": "hyprlock.conf"
+}

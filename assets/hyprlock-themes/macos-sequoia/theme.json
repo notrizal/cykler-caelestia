@@ -1,0 +1,8 @@
+{
+    "id": "macos-sequoia",
+    "name": "Sonoma / Sequoia",
+    "description": "Clean wallpaper-first desktop feel with upper clock hero and bottom floating avatar & password pill.",
+    "author": "Caelestia",
+    "preview": "preview.svg",
+    "config": "hyprlock.conf"
+}

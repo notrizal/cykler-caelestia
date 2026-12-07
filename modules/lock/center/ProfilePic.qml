@@ -14,6 +14,7 @@ Item {
     id: root
 
     required property int centerWidth
+    property int maxSize: 100000
     readonly property color bgColour: Colours.tPalette.m3surfaceContainerHighest
 
     // The configured shape name (Config.lock.profileShape) mapped to MaterialShape's enum - keep
@@ -48,7 +49,7 @@ Item {
             VerySunny: MaterialShape.VerySunny
         })[Config.lock.profileShape] ?? MaterialShape.ClamShell
 
-    implicitWidth: Math.round(centerWidth * 0.7)
+    implicitWidth: Math.min(Math.round(centerWidth * 0.7), maxSize)
     implicitHeight: {
         CUtils.dependency(shape.height); // Force update when shape height changes
         return shape.pathBounds().height;

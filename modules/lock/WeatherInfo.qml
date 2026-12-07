@@ -68,7 +68,9 @@ StyledRect {
         BriefInfo {
             id: brief
 
-            Layout.alignment: Qt.AlignHCenter
+            Layout.fillWidth: true
+            Layout.leftMargin: Tokens.padding.large
+            Layout.rightMargin: Tokens.padding.large
 
             rootHeight: root.rootHeight
         }

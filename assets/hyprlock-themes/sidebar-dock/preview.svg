@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 360">
+  <defs>
+    <linearGradient id="bg-s" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#192338"/>
+      <stop offset="55%" stop-color="#2c3e66"/>
+      <stop offset="100%" stop-color="#161b29"/>
+    </linearGradient>
+  </defs>
+  <rect width="640" height="360" fill="url(#bg-s)"/>
+  <circle cx="475" cy="145" r="78" fill="#8ab4f8" fill-opacity="0.16"/>
+  <path d="M210 270 Q390 190 640 245 L640 360 L210 360 Z" fill="#172033" fill-opacity="0.72"/>
+  <rect x="0" y="0" width="218" height="360" fill="#1b1f2b" fill-opacity="0.9"/>
+  <line x1="218" y1="0" x2="218" y2="360" stroke="#454c5e" stroke-width="1"/>
+  <text x="26" y="78" fill="#edf0f7" font-family="sans-serif" font-size="42" font-weight="700">12</text>
+  <text x="80" y="78" fill="#a8c7fa" font-family="sans-serif" font-size="42" font-weight="700">45</text>
+  <text x="26" y="100" fill="#b4b9c8" font-family="sans-serif" font-size="10">Monday, 23 November</text>
+  <circle cx="46" cy="144" r="18" fill="#2a3142" stroke="#a8c7fa" stroke-width="1.5"/>
+  <text x="26" y="180" fill="#edf0f7" font-family="sans-serif" font-size="10">Good afternoon</text>
+  <rect x="26" y="196" width="166" height="28" rx="14" fill="#292e3b" stroke="#8e94a4" stroke-width="1.2"/>
+  <text x="26" y="294" fill="#9bc2e6" font-family="monospace" font-size="8.5">♪ Midnight City — M83</text>
+  <text x="26" y="314" fill="#b4b9c8" font-family="monospace" font-size="8">CPU 12% · RAM 44%</text>
+  <text x="26" y="332" fill="#a8c7fa" font-family="monospace" font-size="8">86%</text>
+</svg>
