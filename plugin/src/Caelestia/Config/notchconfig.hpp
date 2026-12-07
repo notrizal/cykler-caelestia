@@ -27,6 +27,9 @@ class NotchConfig : public settings::ObjectNode {
     CONFIG_PROPERTY(bool, showWithWindows, true)
     // Show what is playing in the notch alongside the clock (the brief pill on a track change is separate)
     CONFIG_PROPERTY(bool, showMusic, true)
+    // Only show dedicated music players in the notch (e.g. Spotify, YouTube Music Desktop, MPD,
+    // and the in-shell player), ignoring browser media such as TikTok, Reels, Shorts, and previews
+    CONFIG_PROPERTY(bool, musicPlayersOnly, true)
     // NOTE(fork): show a running countdown (the utilities panel's timer) in the notch beside the clock
     CONFIG_PROPERTY(bool, showTimer, true)
 
