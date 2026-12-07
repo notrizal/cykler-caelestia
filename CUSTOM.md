@@ -57,3 +57,8 @@
 13. **Global Floating Window Mode** (`feat(window): add global floating window mode switcher`)
    - `services/custom/CustomConfig.qml`, `services/custom/WindowMode.qml`, `modules/ServiceLoader.qml`: toggle all existing and newly opened windows between tiling and floating via Hyprland Lua `hl.dsp.window.{float,resize,center}` and IPC (`windowMode`).
    - `modules/nexus/{pages/WallpaperAndStyle.qml,SettingsIndex.qml}`: expose `Floating window mode` toggle under `Wallpaper & style -> Windows`.
+14. **Eager Native Clipboard Loading** (`fix(clipboard): load Clipboard service eagerly on shell startup`)
+   - `modules/ServiceLoader.qml`: eagerly instantiate `Clipboard` on startup so clipboard history records immediately before the first launcher open.
+15. **Overview Alt+Tab Workspace Cycling & Hyprland Layout Sync** (`feat(overview): add Alt+Tab workspace cycling and Hyprland layout sync`)
+   - `services/Hypr.qml`, `modules/drawers/ContentWindow.qml`: add `syncAll()`, startup sync timer steps, `layoutRevision` debounce, `activeWs`, and live outer-gap concentric border rounding (`effectiveBorderGap`, `borderRoundingBase`), plus Hyprland Lua `ALT + Tab` / `Alt_L` / `Alt_R` global binds.
+   - `components/ScreenState.qml`, `daemons/Shortcuts.qml`, `modules/overview/Content.qml`: hold-to-repeat `overviewAltTab` cycling within the current 10-workspace page and commit on `Alt` release (`overviewAltRelease`).
