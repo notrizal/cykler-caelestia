@@ -2,10 +2,12 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 import Quickshell
+import Quickshell.Services.Mpris
 import Caelestia.Config
 import Caelestia.Services
 import qs.components
 import qs.services
+import qs.services.custom
 
 // Small always-on-top-center pill that pops up briefly whenever the playing
 // track changes (replacing the plain "now playing" toast), showing a mini
@@ -32,15 +34,20 @@ Item {
     // mistaken for a cold start on a later pill.
     property bool cavaWarm: false
 
+    // When musicPlayersOnly is enabled, only dedicated music players (Spotify, YouTube Music
+    // Desktop, MPD, etc.) feed the notch, keeping browser video feeds from hijacking it.
+    readonly property MprisPlayer notchPlayer: CustomConfig.notchMusicPlayersOnly ? Players.recentMusicPlayer : Players.recentPlayer
+    readonly property real notchPlayerAt: CustomConfig.notchMusicPlayersOnly ? Players.rememberedMusicAt : Players.rememberedAt
+
     // Whether the pill is showing the in-shell player rather than an MPRIS one. Whichever one is
     // actually making sound right now wins outright; if neither is, both sides remember what was
-    // last playing for a while after it pauses (Players.recentPlayer / Music.recentlyPlaying) so
+    // last playing for a while after it pauses (notchPlayer / Music.recentlyPlaying) so
     // the notch does not lose what it was showing the moment playback stops, and in that case the
-    // one that stopped most recently (Music.lastPlayedAt vs Players.rememberedAt) wins.
-    readonly property bool local: Music.playing || (Players.active?.isPlaying !== true && Music.recentlyPlaying && (!Players.recentPlayer || Music.lastPlayedAt >= Players.rememberedAt))
-    readonly property bool playing: root.local ? Music.playing : Players.active?.isPlaying === true
+    // one that stopped most recently (Music.lastPlayedAt vs notchPlayerAt) wins.
+    readonly property bool local: Music.playing || (root.notchPlayer?.isPlaying !== true && Music.recentlyPlaying && (!root.notchPlayer || Music.lastPlayedAt >= root.notchPlayerAt))
+    readonly property bool playing: root.local ? Music.playing : root.notchPlayer?.isPlaying === true
     // Whether there is still something worth showing, even if it is only paused right now
-    readonly property bool hasRecent: root.local ? Music.recentlyPlaying : Players.recentPlayer !== null
+    readonly property bool hasRecent: root.local ? Music.recentlyPlaying : root.notchPlayer !== null
 
     // No tiled windows cover this monitor's desktop (floating ones leave it visible), same rule as the desktop widgets
     readonly property var monitor: Hypr.monitorFor(screen)
@@ -243,7 +250,9 @@ Item {
     }
 
     Connections {
-        function onTrackChanged(): void {
+        function onTrackChanged(title: string, artist: string, player: MprisPlayer): void {
+            if (CustomConfig.notchMusicPlayersOnly && !Players.isMusicPlayer(player))
+                return;
             root.shown = true;
             showTimer.restart();
         }
@@ -260,11 +269,11 @@ Item {
 
     Connections {
         function onIsPlayingChanged(): void {
-            if (!Players.active?.isPlaying)
+            if (!root.notchPlayer?.isPlaying)
                 root.shown = false;
         }
 
-        target: Players.active
+        target: root.notchPlayer
     }
 
     // The in-shell player has no MPRIS trackChanged to lean on, so its own track changes and
@@ -413,6 +422,7 @@ Item {
 
         sourceComponent: Pill {
             local: root.local
+            player: root.notchPlayer
             cavaWarm: root.cavaWarm
             allowLive: root.visualiserLive
             showMedia: root.hasRecent && (root.trackActive || (root.persistent && Config.notch.showMusic))

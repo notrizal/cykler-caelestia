@@ -19,21 +19,47 @@ Singleton {
     // a 0:00 out of 0:00 bar).
     readonly property list<string> metaPlaceholders: ["unknown", "unknown title", "unknown artist", "unknown album", "unknown track", "untitled", "no title"]
 
+    // Dedicated music player identifiers (matched case-insensitively against identity,
+    // desktopEntry, and dbusName) so features like the notch can ignore browser video feeds
+    // (TikTok, Reels, Shorts, YouTube previews) while keeping Spotify, YT Music Desktop, etc.
+    readonly property list<string> musicPlayerKeywords: [
+        "spotify", "ncspot", "ytmdesktop", "youtube-music", "youtube music", "pear-desktop",
+        "mpd", "mopidy", "cmus", "musikcube", "feishin", "supersonic", "sonixd",
+        "amberol", "lollypop", "rhythmbox", "elisa", "clementine", "strawberry",
+        "audacious", "deadbeef", "quodlibet", "cantata", "g4music", "gapless",
+        "euphonica", "sayonara", "pragha", "exaile", "amarok", "nuclear",
+        "cider", "apple music", "tidal", "deezer", "qobuz", "soundcloud",
+        "plexamp", "harmonoid", "spotube", "high-tide"
+    ]
+    readonly property list<string> musicUrlHosts: [
+        "music.youtube.com", "open.spotify.com", "music.apple.com",
+        "listen.tidal.com", "soundcloud.com", "music.amazon."
+    ]
+
     // Only the players with something to show, both for picking what is displayed and for the
     // selector that offers what can be picked
     readonly property list<MprisPlayer> mediaPlayers: list.filter(p => root.hasMedia(p))
+    readonly property list<MprisPlayer> musicPlayers: mediaPlayers.filter(p => root.isMusicPlayer(p))
 
     // A player that is actually playing beats the default/first one when nothing was picked by hand.
     // The pick is filtered too: a player that starts playing with nothing loaded is still not media
     readonly property MprisPlayer active: (root.hasMedia(props.manualActive) ? props.manualActive : null) ?? mediaPlayers.find(p => p.isPlaying) ?? mediaPlayers.find(p => getIdentity(p) === GlobalConfig.services.defaultPlayer) ?? mediaPlayers[0] ?? null
     property alias manualActive: props.manualActive
 
-    // Dedup key for progressive metadata (e.g. mpv-mpris/yt-dlp player fills title then artist later).
+    // Dedup keys for progressive metadata (e.g. mpv-mpris/yt-dlp player fills title then artist later).
     property string lastTrackKey: ""
+    property string lastMusicTrackKey: ""
+
+    // Dedicated music player tracking, so browser media playback never displaces
+    // Spotify / YT Music Desktop in the notch when musicPlayersOnly is enabled.
+    property MprisPlayer rememberedMusicPlayer: null
+    property real rememberedMusicAt: 0
+    readonly property MprisPlayer activeMusicPlayer: (root.hasMedia(props.manualActive) && root.isMusicPlayer(props.manualActive) ? props.manualActive : null) ?? musicPlayers.find(p => p.isPlaying) ?? (root.hasMedia(root.rememberedMusicPlayer) ? root.rememberedMusicPlayer : null) ?? musicPlayers[0] ?? null
+    readonly property MprisPlayer recentMusicPlayer: musicPlayers.find(p => p.isPlaying) ?? (root.hasMedia(root.rememberedMusicPlayer) ? root.rememberedMusicPlayer : null) ?? root.activeMusicPlayer
 
     // Fired once per unique track (deduped per track below), e.g. the notch
     // uses this to trigger its own transient display of what's playing.
-    signal trackChanged(title: string, artist: string)
+    signal trackChanged(title: string, artist: string, player: MprisPlayer)
 
     // Fired when the active player was switched automatically to whatever started playing, so that
     // views which can also show the in-shell player know to come back to the MPRIS one
@@ -54,6 +80,18 @@ Singleton {
     // the local player (Music.lastPlayedAt) was more recently the one actually making sound
     property real rememberedAt: 0
 
+    function isMusicPlayer(player: MprisPlayer): bool {
+        if (!player)
+            return false;
+        const fields = [player.identity, player.desktopEntry, player.dbusName]
+            .map(s => (s ?? "").toLowerCase())
+            .filter(s => s !== "");
+        if (fields.some(f => root.musicPlayerKeywords.some(k => f.includes(k))))
+            return true;
+        const url = (player.metadata["xesam:url"] ?? "").toLowerCase();
+        return url !== "" && root.musicUrlHosts.some(h => url.includes(h));
+    }
+
     // Whether a metadata field says anything, rather than being empty or one of the placeholders
     // some players report in its place
     function hasMeta(value: string): bool {
@@ -73,27 +111,18 @@ Singleton {
         root.rememberedPlayer = player;
         root.rememberedAt = Date.now();
         rememberTimer.stop();
+        if (root.isMusicPlayer(player)) {
+            root.rememberedMusicPlayer = player;
+            root.rememberedMusicAt = Date.now();
+            rememberMusicTimer.stop();
+        }
     }
 
     function markStopped(player: MprisPlayer): void {
         if (root.rememberedPlayer === player)
             rememberTimer.restart();
-    }
-
-    // The remembered player's own app closing (it drops out of Mpris.players) clears it early
-    // rather than waiting out the timer for a player that is no longer there to resume
-    onListChanged: {
-        if (root.rememberedPlayer && !list.includes(root.rememberedPlayer)) {
-            root.rememberedPlayer = null;
-            rememberTimer.stop();
-        }
-    }
-
-    Timer {
-        id: rememberTimer
-
-        interval: 5 * 60 * 1000
-        onTriggered: root.rememberedPlayer = null
+        if (root.rememberedMusicPlayer === player)
+            rememberMusicTimer.restart();
     }
 
     function pick(player: MprisPlayer): void {
@@ -164,10 +193,59 @@ Singleton {
             return;
 
         lastTrackKey = key;
-        root.trackChanged(title, artist);
+        if (player === root.activeMusicPlayer)
+            lastMusicTrackKey = key;
+        root.trackChanged(title, artist, player);
     }
 
+    // Keeps music player track changes flowing to listeners (like the notch) even if a
+    // browser tab briefly became root.active while scrolling videos
+    function maybeNotifyMusicTrackChanged(): void {
+        const player = root.activeMusicPlayer;
+        if (!player || player === root.active)
+            return;
+
+        const title = player.trackTitle ?? "";
+        const artist = player.trackArtist ?? "";
+        if (!title || !artist)
+            return;
+
+        const key = `${getIdentity(player)}\0${player.uniqueId}\0${title}\0${artist}`;
+        if (key === lastMusicTrackKey)
+            return;
+
+        lastMusicTrackKey = key;
+        root.trackChanged(title, artist, player);
+    }
+
+    // The remembered player's own app closing (it drops out of Mpris.players) clears it early
+    // rather than waiting out the timer for a player that is no longer there to resume
+    onListChanged: {
+        if (root.rememberedPlayer && !list.includes(root.rememberedPlayer)) {
+            root.rememberedPlayer = null;
+            rememberTimer.stop();
+        }
+        if (root.rememberedMusicPlayer && !list.includes(root.rememberedMusicPlayer)) {
+            root.rememberedMusicPlayer = null;
+            rememberMusicTimer.stop();
+        }
+    }
     onActiveChanged: lastTrackKey = ""
+    onActiveMusicPlayerChanged: lastMusicTrackKey = ""
+
+    Timer {
+        id: rememberTimer
+
+        interval: 5 * 60 * 1000
+        onTriggered: root.rememberedPlayer = null
+    }
+
+    Timer {
+        id: rememberMusicTimer
+
+        interval: 5 * 60 * 1000
+        onTriggered: root.rememberedMusicPlayer = null
+    }
 
     Connections {
         function onPostTrackChanged(): void {
@@ -183,6 +261,22 @@ Singleton {
         }
 
         target: root.active
+    }
+
+    Connections {
+        function onPostTrackChanged(): void {
+            root.maybeNotifyMusicTrackChanged();
+        }
+
+        function onTrackTitleChanged(): void {
+            root.maybeNotifyMusicTrackChanged();
+        }
+
+        function onTrackArtistChanged(): void {
+            root.maybeNotifyMusicTrackChanged();
+        }
+
+        target: root.activeMusicPlayer
     }
 
     Instantiator {

@@ -1,5 +1,6 @@
 import QtQuick
 import QtQuick.Layouts
+import Quickshell.Services.Mpris
 import Caelestia.Components
 import Caelestia.Config
 import Caelestia.I18n
@@ -20,6 +21,7 @@ Item {
     // whether what is playing is the in-shell player rather than an MPRIS one
     property bool cavaWarm
     property bool local
+    property MprisPlayer player: Players.recentPlayer
     // What to show: the playing track (cover, title, visualiser) and/or the clock
     property bool showMedia: true
     property bool showClock
@@ -35,9 +37,9 @@ Item {
     property bool downloadsTucked
     property bool recordingTucked
 
-    readonly property string trackTitle: root.local ? Music.title : Players.recentPlayer?.trackTitle ?? ""
-    readonly property string trackArtist: root.local ? Music.artist : Players.recentPlayer?.trackArtist ?? ""
-    readonly property bool mediaPlaying: root.local ? Music.playing : (Players.recentPlayer?.isPlaying ?? false)
+    readonly property string trackTitle: root.local ? Music.title : root.player?.trackTitle ?? ""
+    readonly property string trackArtist: root.local ? Music.artist : root.player?.trackArtist ?? ""
+    readonly property bool mediaPlaying: root.local ? Music.playing : (root.player?.isPlaying ?? false)
 
     // NOTE(fork): the activity last shown, kept while it fades out so the content is not pulled
     // out from under the fade, and so a switch straight from one activity to another has something
@@ -294,7 +296,7 @@ Item {
                 Layout.alignment: Qt.AlignVCenter
                 Layout.preferredWidth: root.coverSize
                 Layout.preferredHeight: root.coverSize
-                source: root.local ? Music.coverPath : Players.getArtUrl(Players.recentPlayer)
+                source: root.local ? Music.coverPath : Players.getArtUrl(root.player)
                 // Turns only while the pill is allowed to animate (the same rule as the visualiser): a rotating shape
                 // inside two effect layers redraws every frame, which was most of what music cost in the notch
                 spinning: root.live && root.mediaPlaying

@@ -7,6 +7,7 @@ import Caelestia.I18n
 import qs.components
 import qs.components.controls
 import qs.services
+import qs.services.custom
 import qs.modules.nexus
 import qs.modules.nexus.common
 
@@ -127,6 +128,14 @@ PageBase {
             subtext: Tr.tr("Show the playing track in the notch alongside the clock")
             checked: Config.notch.showMusic
             onToggled: GlobalConfig.notch.showMusic = checked
+        }
+
+        ToggleRow {
+            // SEARCH: spotify youtube music browser tiktok reels shorts filter
+            text: Tr.tr("Music players only")
+            subtext: Tr.tr("Only show dedicated music apps in the notch, ignoring browser videos like TikTok, Reels, and Shorts")
+            checked: CustomConfig.notchMusicPlayersOnly
+            onToggled: CustomConfig.setNotchMusicPlayersOnly(checked)
         }
 
         ToggleRow {

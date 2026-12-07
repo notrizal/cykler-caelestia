@@ -18,6 +18,8 @@ Singleton {
     property bool liveWallpaperPauseWithMultipleWindows: true
     property real liveWallpaperAreaThreshold: 0.7
 
+    property bool notchMusicPlayersOnly: true
+
     property bool dockEnabled: true
     property string dockVisibility: "DodgeWindows"
     property string dockHoverEffect: "Magnification"
@@ -51,6 +53,9 @@ Singleton {
         else
             root.liveWallpaperAreaThreshold = 0.7;
 
+        const nt = (data.notch && typeof data.notch === "object" && !Array.isArray(data.notch)) ? data.notch : {};
+        root.notchMusicPlayersOnly = typeof nt.musicPlayersOnly === "boolean" ? nt.musicPlayersOnly : true;
+
         const dk = (data.dock && typeof data.dock === "object" && !Array.isArray(data.dock)) ? data.dock : {};
         root.dockEnabled = typeof dk.enabled === "boolean" ? dk.enabled : true;
         root.dockVisibility = ["AlwaysShow", "Floating", "AutoHide", "DodgeWindows"].includes(dk.visibility) ? dk.visibility : "DodgeWindows";
@@ -80,6 +85,10 @@ Singleton {
             pauseOnBattery: root.liveWallpaperPauseOnBattery,
             pauseWithMultipleWindows: root.liveWallpaperPauseWithMultipleWindows,
             areaThreshold: root.liveWallpaperAreaThreshold
+        });
+        const existingNotch = (out.notch && typeof out.notch === "object" && !Array.isArray(out.notch)) ? out.notch : {};
+        out.notch = Object.assign({}, existingNotch, {
+            musicPlayersOnly: root.notchMusicPlayersOnly
         });
         const existingDock = (out.dock && typeof out.dock === "object" && !Array.isArray(out.dock)) ? out.dock : {};
         out.dock = Object.assign({}, existingDock, {
@@ -124,6 +133,13 @@ Singleton {
         if (root.liveWallpaperAreaThreshold === clamped)
             return;
         root.liveWallpaperAreaThreshold = clamped;
+        root.scheduleSave();
+    }
+
+    function setNotchMusicPlayersOnly(v: bool): void {
+        if (root.notchMusicPlayersOnly === v)
+            return;
+        root.notchMusicPlayersOnly = v;
         root.scheduleSave();
     }
 

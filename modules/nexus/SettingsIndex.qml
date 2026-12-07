@@ -1164,6 +1164,15 @@ QtObject {
             path: [11],
             title: Tr.tr("Notch"),
             section: Tr.tr("Standing notch"),
+            label: Tr.tr("Music players only"),
+            subtext: Tr.tr("Only show dedicated music apps in the notch, ignoring browser videos like TikTok, Reels, and Shorts"),
+            keywords: "spotify youtube music browser tiktok reels shorts filter"
+        },
+        {
+            page: "panels",
+            path: [11],
+            title: Tr.tr("Notch"),
+            section: Tr.tr("Standing notch"),
             label: Tr.tr("Show timer"),
             subtext: Tr.tr("Show a running countdown in the notch alongside the clock")
         },
