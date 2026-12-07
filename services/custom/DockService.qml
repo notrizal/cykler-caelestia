@@ -130,7 +130,8 @@ Singleton {
     function launchEntry(entry: DesktopEntry, monitor = undefined): void {
         if (!entry)
             return;
-        void monitor;
+
+        LaunchTracker.trackEntry(entry, monitor, null);
 
         if (entry.runInTerminal) {
             Quickshell.execDetached({
@@ -145,7 +146,9 @@ Singleton {
     function launchAction(action: var, entry: DesktopEntry, monitor = undefined): void {
         if (!action)
             return;
-        void monitor;
+
+        if (entry)
+            LaunchTracker.trackEntry(entry, monitor, action);
 
         if (entry?.runInTerminal && action.command && action.command.length > 0) {
             Quickshell.execDetached({
