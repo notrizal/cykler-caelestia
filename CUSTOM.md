@@ -35,3 +35,8 @@
    - `services/custom/CustomConfig.qml`, `services/custom/DockService.qml`: persist dock settings and pinned apps in `~/.config/caelestia/custom.json` (`dock.*`) and manage grouped windows/Hyprland Lua IPC (`hl.dsp.focus`, `hl.dsp.window.move`, `hl.dsp.window.close`).
    - `modules/custom/dock/{Wrapper,DockItem,DockPreview,DockContextMenu,DockPanel}.qml`: macOS-style magnification/highlight dock, live `ScreencopyView` previews, context menu, drag-reorder, and Nexus settings page (`Panels -> Dock`).
    - `modules/drawers/{Drawers,Exclusions,Panels,ContentWindow,Regions,Interactions}.qml`, `modules/nexus/{PageCompRegistry,pages/PanelsPage}.qml`, `modules/ServiceLoader.qml`: minimal drawer/blob/exclusion/hover hooks and Nexus entry.
+7. **AreaPicker Qt 6.12 DMA-BUF Crash Fix** (`fix(areapicker): unload ScreencopyView before closing to avoid Qt 6.12 DMA-BUF crash`)
+   - `modules/areapicker/Picker.qml`: tear down `ScreencopyView` as soon as `closing` begins (with a 50ms pause before `activeAsync = false`) so DMA-BUF textures are freed during a live scene-graph sync instead of window teardown.
+8. **Null-Screen Hotplug, Menu Parent, & FileDialog Layout Guards** (`fix(ui,screens): guard null screen states on hotplug, Menu parents, and FileDialog layout`)
+   - `services/{Screens,ShellState,Brightness}.qml`, `daemons/Shortcuts.qml`: filter out empty `wl_output` screen names until `xdg_output.done`, add safe active screen/monitor fallbacks, and guard `ShellState.forActive()` in shortcuts/IPC.
+   - `components/controls/Menu.qml`, `components/filedialog/{DialogButtons,FolderContents}.qml`: guard null `attachTo`/`parent` in `Menu` and prevent filter overflow / uneven button sizing in `FileDialog`.
