@@ -136,7 +136,8 @@ Variants {
         }
 
         // NOTE(fork): the floor equalizer sits above the wallpaper but under the clock, the
-        // shortcuts and the widget cards, so they still read over it
+        // shortcuts and the widget cards, so they still read over it. Unloaded while tiled
+        // windows cover the desktop so it doesn't keep redrawing behind full-screen apps.
         Loader {
             id: floorEqualizer
 
@@ -147,7 +148,9 @@ Variants {
             anchors.bottom: parent.bottom
             height: item?.implicitHeight ?? 0
             asynchronous: true
-            active: Config.background.floorEqualizer.enabled
+            active: Config.background.floorEqualizer.enabled && insets.occupiedProg < 1
+            opacity: 1 - insets.occupiedProg
+            visible: opacity > 0
 
             sourceComponent: FloorEqualizer {
                 screen: win.modelData

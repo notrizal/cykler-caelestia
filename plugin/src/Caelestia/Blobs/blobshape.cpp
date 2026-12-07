@@ -123,7 +123,9 @@ void BlobShape::geometryChange(const QRectF& newGeometry, const QRectF& oldGeome
         m_pendingDy += static_cast<float>(newGeometry.y() - oldGeometry.y());
         const auto dw = std::abs(newGeometry.width() - oldGeometry.width());
         const auto dh = std::abs(newGeometry.height() - oldGeometry.height());
-        if (std::abs(m_pendingDx) > 0.5f || std::abs(m_pendingDy) > 0.5f || dw > 0.5 || dh > 0.5) {
+        const bool emptyChanged = (newGeometry.width() <= 0.0 || newGeometry.height() <= 0.0) !=
+                                  (oldGeometry.width() <= 0.0 || oldGeometry.height() <= 0.0);
+        if (emptyChanged || std::abs(m_pendingDx) > 0.5f || std::abs(m_pendingDy) > 0.5f || dw > 0.5 || dh > 0.5) {
             m_pendingDx = 0;
             m_pendingDy = 0;
             m_group->markShapeDirty(this);
@@ -436,7 +438,7 @@ void BlobShape::applyCornerFill(float smoothFactor, const QVector<BlobShape*>& r
 QSGNode* BlobShape::updatePaintNode(QSGNode* oldNode, UpdatePaintNodeData* data) {
     Q_UNUSED(data);
 
-    if (!m_group) {
+    if (!m_group || (!isInvertedRect() && (width() <= 0.0 || height() <= 0.0))) {
         delete oldNode;
         return nullptr;
     }

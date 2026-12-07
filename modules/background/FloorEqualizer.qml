@@ -21,6 +21,7 @@ Item {
     // Kept deliberately low so it reads as an accent along the bottom edge rather than a panel
     readonly property real maxBarHeight: Math.max(56, Math.round(screen.height * 0.08))
     property var levels: []
+    property bool settled: false
 
     function barGap(available: real): real {
         if (root.barCount <= 1)
@@ -37,18 +38,38 @@ Item {
         service: PowerSaving.pauseVisualisers ? null : Audio.cava
     }
 
+    Connections {
+        function onValuesChanged(): void {
+            if (root.settled)
+                root.settled = false;
+        }
+
+        target: Audio.cava
+    }
+
     Timer {
         interval: PowerSaving.frameMs
         repeat: true
         triggeredOnStart: true
-        running: root.visible && !PowerSaving.pauseVisualisers
+        running: root.visible && !PowerSaving.pauseVisualisers && !root.settled
 
         onTriggered: {
             const values = Audio.cava.values;
             const next = new Array(root.barCount);
-            for (let i = 0; i < root.barCount; i++)
-                next[i] = Math.min(1, Math.max(0, values[i] ?? 0));
-            root.levels = next;
+            let allZero = true;
+            let same = root.levels.length === root.barCount;
+            for (let i = 0; i < root.barCount; i++) {
+                const v = Math.min(1, Math.max(0, values[i] ?? 0));
+                next[i] = v;
+                if (v > 0.001)
+                    allZero = false;
+                if (same && Math.abs((root.levels[i] ?? 0) - v) > 0.0005)
+                    same = false;
+            }
+            if (!same)
+                root.levels = next;
+            if (allZero && same)
+                root.settled = true;
         }
     }
 

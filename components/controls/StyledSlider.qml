@@ -132,7 +132,7 @@ Slider {
                 implicitHeight: lineWidth * amplitudeMultiplier * 2 + lineWidth
 
                 Anim on waveProgress {
-                    running: true
+                    running: root.visible && root.animateWave
                     paused: !root.animateWave
                     from: 0
                     to: 1

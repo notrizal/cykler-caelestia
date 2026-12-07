@@ -224,7 +224,7 @@ ProgressBar {
         color: root.fgColour
 
         Anim on waveProgress {
-            running: true
+            running: root.visible && !root.wavePaused && wave.amplitudeMultiplier > 0
             paused: wave.amplitudeMultiplier === 0 || root.wavePaused
             from: 0
             to: 1
