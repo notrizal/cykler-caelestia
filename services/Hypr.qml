@@ -200,6 +200,7 @@ Singleton {
         // hl.bind adds rather than replaces, and this runs on every reload, so unbind first
         // or each run stacks another copy of the same bind
         const confs = ["Caps_Lock", "Num_Lock", "code:66"].map(key => `eval pcall(hl.unbind, "${key}"); hl.bind("${key}", hl.dsp.global("caelestia:refreshDevices"), { locked = true, non_consuming = true, ignore_mods = true, release = true })`);
+        confs.push('eval pcall(hl.unbind, "SUPER + P"); hl.bind("SUPER + P", hl.dsp.global("caelestia:displayProject"), { description = "Project display" })');
         if (!gesturesRegistered) {
             gesturesRegistered = true;
 

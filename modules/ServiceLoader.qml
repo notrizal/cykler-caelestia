@@ -18,6 +18,7 @@ Scope {
         GameMode;
         InputSettings;
         WindowSettings;
+        Monitors;
         Notifs;
         Players;
         Brightness;
