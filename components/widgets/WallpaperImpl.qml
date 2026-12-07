@@ -1,10 +1,12 @@
 import QtQuick
+import Quickshell
 import Caelestia
 import Caelestia.Config
 import Caelestia.Multimedia
 import Caelestia.Shaders
 import Caelestia.State
 import qs.services
+import qs.services.custom
 
 Item {
     id: root
@@ -19,6 +21,7 @@ Item {
         return Shaders[transition] ?? Shaders.crossfade;
     }
 
+    property ShellScreen screen: null
     property string source: Wallpapers.current
     property ShaderEffectSource currentCapture: capture1
     property real transitionProgress: 1
@@ -86,9 +89,9 @@ Item {
         id: live
 
         anchors.fill: parent
-        playing: PersistentState.wallpaperPlaying
+        playing: root.screen ? !WallpaperPauser.isPausedFor(root.screen) : PersistentState.wallpaperPlaying
         animate: false
-        layer.enabled: true
+        layer.enabled: root.transitionProgress < 1
 
         onReadyChanged: {
             if (ready && source === root.source)
@@ -100,7 +103,7 @@ Item {
         id: transition
 
         property Item from
-        property Item to: live
+        property Item to: root.transitionProgress < 1 ? live : null
         property real progress: root.transitionProgress
 
         anchors.fill: parent

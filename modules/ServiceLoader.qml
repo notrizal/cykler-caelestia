@@ -2,11 +2,14 @@ import QtQuick
 import Quickshell
 import Caelestia.Config
 import qs.services
+import qs.services.custom
 
 Scope {
     Component.onCompleted: {
         // Force certain singletons to load on shell init instead of lazily
 
+        CustomConfig;
+        WallpaperPauser;
         BluetoothPower;
         IdleInhibitor;
         DiscordPresence;

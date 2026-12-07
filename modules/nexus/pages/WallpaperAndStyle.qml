@@ -9,6 +9,7 @@ import qs.components
 import qs.components.controls
 import qs.components.widgets
 import qs.services
+import qs.modules.custom
 import qs.modules.nexus.common
 
 PageBase {
@@ -182,6 +183,10 @@ PageBase {
             to: 1
             stepSize: 0.01
             onMoved: v => WindowSettings.set(v)
+        }
+
+        LiveWallpaperSection {
+            screen: root.nState.screen
         }
     }
 }

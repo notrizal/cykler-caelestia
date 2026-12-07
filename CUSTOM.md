@@ -22,3 +22,8 @@
 3. **Hidden Notch/Bar Animation Idle-GPU Fix** (`fix(notch,bar): stop hidden download/recording/timer animations from redrawing idle GPU`)
    - `modules/notch/DownloadSegment.qml`, `modules/bar/components/DownloadRing.qml`: gate indeterminate `RotationAnimator` and reset `Binding` on `root.visible && Downloads.busy` so idle hidden download indicators do not spin `QSGRenderThread` at 60 FPS.
    - `modules/notch/RecordingSegment.qml`, `modules/bar/components/RecordingDot.qml`, `modules/bar/components/TimerRing.qml`: gate infinite opacity pulse animations on `root.visible`.
+4. **Hybrid Live Wallpaper Auto-Pauser, VA-API, & Nexus UI** (`feat(wallpaper): add CustomConfig, smart live wallpaper auto-pauser, VA-API, and Nexus UI`)
+   - `services/custom/CustomConfig.qml`: persistent JSON config loader/writer at `~/.config/caelestia/custom.json`.
+   - `services/custom/WallpaperPauser.qml`: per-screen auto-pauser (battery, fullscreen, multiple windows, configurable area threshold) integrated with upstream's native C++ `Visual` engine.
+   - `modules/custom/LiveWallpaperSection.qml`, `modules/nexus/pages/WallpaperAndStyle.qml`, `modules/nexus/pages/wallandstyle/WallpaperSelect.qml`: live wallpaper controls & playback status in Nexus plus video extensions in file browser.
+   - `components/widgets/WallpaperImpl.qml`, `modules/background/Background.qml`, `modules/background/Wallpaper.qml`, `shell.qml`, `modules/ServiceLoader.qml`: wire per-screen pause state, drop idle offscreen `layer.enabled`, and set `QT_FFMPEG_DECODING_HW_DEVICE_TYPES=vaapi`.
