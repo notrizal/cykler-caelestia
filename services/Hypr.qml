@@ -206,12 +206,22 @@ Singleton {
 
     function reloadDynamicConfs(): void {
         // hl.bind adds rather than replaces, and this runs on every reload, so unbind first
-        // or each run stacks another copy of the same bind
-        const confs = ["Caps_Lock", "Num_Lock", "code:66"].map(key => `eval pcall(hl.unbind, "${key}"); hl.bind("${key}", hl.dsp.global("caelestia:refreshDevices"), { locked = true, non_consuming = true, ignore_mods = true, release = true })`);
-        confs.push('eval pcall(hl.unbind, "SUPER + P"); hl.bind("SUPER + P", hl.dsp.global("caelestia:displayProject"), { description = "Project display" })');
-        confs.push('eval pcall(hl.unbind, "ALT + Tab"); hl.bind("ALT + Tab", hl.dsp.global("caelestia:overviewAltTab"), { description = "Overview switcher" })');
-        confs.push('eval pcall(hl.unbind, "Alt_L"); hl.bind("Alt_L", hl.dsp.global("caelestia:overviewAltRelease"), { non_consuming = true, ignore_mods = true, release = true })');
-        confs.push('eval pcall(hl.unbind, "Alt_R"); hl.bind("Alt_R", hl.dsp.global("caelestia:overviewAltRelease"), { non_consuming = true, ignore_mods = true, release = true })');
+        // or each run stacks another copy of the same bind. batchMessage joins entries with `;`,
+        // so unbind and bind must be separate `eval` items rather than sharing one string.
+        const confs = ["Caps_Lock", "Num_Lock", "code:66"].flatMap(key => [
+            `eval pcall(hl.unbind, "${key}")`,
+            `eval hl.bind("${key}", hl.dsp.global("caelestia:refreshDevices"), { locked = true, non_consuming = true, ignore_mods = true, release = true })`
+        ]);
+        confs.push(
+            'eval pcall(hl.unbind, "SUPER + P")',
+            'eval hl.bind("SUPER + P", hl.dsp.global("caelestia:displayProject"), { description = "Project display" })',
+            'eval pcall(hl.unbind, "ALT + Tab")',
+            'eval hl.bind("ALT + Tab", hl.dsp.global("caelestia:overviewAltTab"), { description = "Overview switcher" })',
+            'eval pcall(hl.unbind, "Alt_L")',
+            'eval hl.bind("Alt_L", hl.dsp.global("caelestia:overviewAltRelease"), { non_consuming = true, ignore_mods = true, release = true })',
+            'eval pcall(hl.unbind, "Alt_R")',
+            'eval hl.bind("Alt_R", hl.dsp.global("caelestia:overviewAltRelease"), { non_consuming = true, ignore_mods = true, release = true })'
+        );
         if (!gesturesRegistered) {
             gesturesRegistered = true;
 
