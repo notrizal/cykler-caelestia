@@ -21,6 +21,7 @@ Scope {
         WindowSettings;
         Monitors;
         Notifs;
+        Clipboard;
         Players;
         Brightness;
         UpdateChecker;
