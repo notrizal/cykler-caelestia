@@ -40,9 +40,10 @@ StyledRect {
             avatar.anchors.margins: root.Tokens.padding.medium
             dummySummary.anchors.margins: root.Tokens.padding.medium
             compactBody.anchors.margins: root.Tokens.padding.medium
-            timeStr.anchors.margins: root.Tokens.padding.medium
+            timeStr.anchors.topMargin: root.Tokens.padding.medium
+            closeBtn.anchors.margins: root.Tokens.padding.medium
             expandedContent.anchors.margins: root.Tokens.padding.medium
-            summary.width: root.width - root.Tokens.padding.medium * 2 - timeStr.implicitWidth - root.Tokens.spacing.small - root.avatarSpace
+            summary.width: root.width - root.Tokens.padding.medium * 2 - timeStr.implicitWidth - closeBtn.implicitWidth - root.Tokens.spacing.small - root.Tokens.spacing.extraSmall - root.avatarSpace
             summary.maximumLineCount: Number.MAX_SAFE_INTEGER
         }
     }
@@ -91,7 +92,7 @@ StyledRect {
         anchors.left: parent.left
         anchors.leftMargin: root.avatarSpace + (root.expanded ? Tokens.padding.medium : 0)
 
-        width: parent.width - root.avatarSpace
+        width: parent.width - root.avatarSpace - closeBtn.implicitWidth - Tokens.spacing.extraSmall
         text: root.modelData?.summary ?? ""
         color: root.modelData?.urgency === "critical" ? Colours.palette.m3onSecondaryContainer : Colours.palette.m3onSurface
         elide: Text.ElideRight
@@ -116,8 +117,9 @@ StyledRect {
         shouldBeActive: !root.expanded
         anchors.top: parent.top
         anchors.left: dummySummary.right
-        anchors.right: parent.right
+        anchors.right: closeBtn.left
         anchors.leftMargin: Tokens.spacing.small
+        anchors.rightMargin: Tokens.spacing.extraSmall
 
         sourceComponent: StyledText {
             text: String(root.modelData?.body ?? "").replace(/\n/g, " ")
@@ -131,13 +133,37 @@ StyledRect {
 
         shouldBeActive: root.expanded
         anchors.top: parent.top
-        anchors.right: parent.right
+        anchors.right: closeBtn.left
+        anchors.rightMargin: Tokens.spacing.extraSmall
 
         sourceComponent: StyledText {
             animate: true
             text: root.modelData?.timeStr ?? ""
             color: Colours.palette.m3outline
             font: Tokens.font.body.small
+        }
+    }
+
+    Item {
+        id: closeBtn
+
+        anchors.top: parent.top
+        anchors.right: parent.right
+
+        implicitWidth: summaryHeightMetrics.height
+        implicitHeight: summaryHeightMetrics.height
+
+        StateLayer {
+            radius: Tokens.rounding.full
+            color: root.modelData?.urgency === "critical" ? Colours.palette.m3onSecondaryContainer : Colours.palette.m3onSurface
+            onClicked: root.modelData?.close()
+        }
+
+        MaterialIcon {
+            anchors.centerIn: parent
+            text: "close"
+            color: root.modelData?.urgency === "critical" ? Colours.palette.m3onSecondaryContainer : Colours.palette.m3outline
+            fontStyle: Tokens.font.icon.small
         }
     }
 

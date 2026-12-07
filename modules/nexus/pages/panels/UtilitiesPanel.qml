@@ -1,15 +1,35 @@
 pragma ComponentBehavior: Bound
 
+import QtQuick
 import QtQuick.Layouts
 import Caelestia.Config
 import Caelestia.I18n
 import qs.components
+import qs.components.controls
 import qs.services
 import qs.utils
 import qs.modules.nexus.common
 
 PageBase {
     id: root
+
+    readonly property list<MenuItem> revealItems: [
+        MenuItem {
+            text: Tr.trCtx("Hover", "edge reveal mode")
+            icon: "mouse"
+            value: "hover"
+        },
+        MenuItem {
+            text: Tr.trCtx("Scroll", "edge reveal mode")
+            icon: "swap_vert"
+            value: "scroll"
+        },
+        MenuItem {
+            text: Tr.trCtx("Off", "edge reveal mode")
+            icon: "block"
+            value: "off"
+        }
+    ]
 
     readonly property var cardNames: ({
             keepAwake: Tr.tr("Keep awake"),
@@ -78,11 +98,23 @@ PageBase {
 
         ToggleRow {
             first: true
-            last: true
             text: Tr.trCtx("Enabled", "toggle label")
             subtext: Tr.tr("Show the utilities panel")
             checked: Config.utilities.enabled
             onToggled: GlobalConfig.utilities.enabled = checked
+        }
+
+        SelectRow {
+            // SEARCH: show on hover scroll edge open reveal
+            last: true
+            label: Tr.tr("Reveal on edge")
+            subtext: Config.utilities.showOnScroll ? Tr.tr("Scroll up at the screen edge to open, scroll down to close") : Config.utilities.showOnHover ? Tr.tr("Reveal when the cursor reaches the screen edge") : Tr.tr("Open with a shortcut only")
+            menuItems: root.revealItems
+            active: Config.utilities.showOnScroll ? root.revealItems[1] : Config.utilities.showOnHover ? root.revealItems[0] : root.revealItems[2]
+            onSelected: item => {
+                GlobalConfig.utilities.showOnHover = item.value === "hover";
+                GlobalConfig.utilities.showOnScroll = item.value === "scroll";
+            }
         }
 
         // Layout

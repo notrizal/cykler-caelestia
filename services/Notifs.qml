@@ -122,6 +122,7 @@ Singleton {
                     body: n.body,
                     appIcon: n.appIcon,
                     appName: n.appName,
+                    desktopEntry: n.desktopEntry,
                     image: n.image,
                     expireTimeout: n.expireTimeout,
                     urgency: n.urgency,

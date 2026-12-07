@@ -119,7 +119,7 @@ StyledRect {
                         // that panel is open or either of them has something to show. Pressing it is not what makes `checked`
                         // true, so it must not light up on the press and wait for a change that never comes
                         // (see optimistic in ButtonBase) - that left it lit with no timer behind it, and dark with one
-                        checked: CountdownTimer.active || Stopwatch.active || (root.screenState.sidebar && root.screenState.timerPane)
+                        checked: CountdownTimer.active || Stopwatch.active || Boolean(root.screenState?.sidebar && root.screenState?.timerPane)
                         optimistic: false
                         inactiveOnColour: Colours.palette.m3onSurfaceVariant
                         onClicked: {

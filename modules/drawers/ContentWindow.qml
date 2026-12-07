@@ -251,7 +251,9 @@ StyledWindow {
                 return false;
             if ((s.launcher && conf.launcher.enabled) || (s.session && conf.session.enabled) || (s.sidebar && conf.sidebar.enabled) || s.displayProject)
                 return true;
-            if (!conf.dashboard.showOnHover && s.dashboard && conf.dashboard.enabled)
+            if (s.dashboard && conf.dashboard.enabled && !conf.dashboard.showOnHover && (!conf.dashboard.showOnScroll || !interactions.dashboardScrollActive))
+                return true;
+            if (s.utilities && conf.utilities.enabled && !interactions.fileDropActive && !conf.utilities.showOnHover && (!conf.utilities.showOnScroll || !interactions.utilitiesScrollActive))
                 return true;
             if (panels.popouts.currentName.startsWith("traymenu") && (panels.popouts.current as StackView)?.depth > 1)
                 return true;
@@ -266,6 +268,7 @@ StyledWindow {
                 root.screenState.session = false;
                 root.screenState.sidebar = false;
                 root.screenState.dashboard = false;
+                root.screenState.utilities = false;
                 root.screenState.displayProject = false;
             }
             panels.popouts.hasCurrent = false;
@@ -361,10 +364,10 @@ StyledWindow {
             panel: panels.notch
             deformAmount: 0.1
             y: panels.notch.bgY + bar.insetTop + root.notchShift
-            // No background of its own once it sits inside the bar. It slides up into the band at full size first
-            // (shrinking it on the way makes the blob renderer smooth it into a wedge under the bar)
-            implicitHeight: panels.notch.inBarProg > 0.999 ? 0 : panels.notch.height
-            implicitWidth: panels.notch.inBarProg > 0.999 ? 0 : panels.notch.width
+            // No background of its own once closed or seated inside the bar. It slides up into the band at full size
+            // first (shrinking it on the way makes the blob renderer smooth it into a wedge under the bar)
+            implicitHeight: closed || panels.notch.inBarProg > 0.999 ? 0 : panels.notch.height
+            implicitWidth: closed || panels.notch.inBarProg > 0.999 ? 0 : panels.notch.width
         }
 
         // NOTE(fork): the notch's side bubbles (a countdown, a stopwatch, a download, a recording), drawn with

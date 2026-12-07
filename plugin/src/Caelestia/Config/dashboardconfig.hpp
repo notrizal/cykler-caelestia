@@ -53,6 +53,7 @@ class DashboardConfig : public settings::ObjectNode {
     CONFIG_ENUM_PROPERTY(PanelEdge, edge, PanelEdge::Top)
     CONFIG_ENUM_PROPERTY(PanelAlign, align, PanelAlign::Center)
     CONFIG_PROPERTY(bool, showOnHover, true)
+    CONFIG_PROPERTY(bool, showOnScroll, false)
     CONFIG_PROPERTY(bool, showDashboard, true)
     CONFIG_PROPERTY(bool, showMedia, true)
     CONFIG_PROPERTY(bool, showPerformance, true)

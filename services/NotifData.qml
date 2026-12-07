@@ -328,6 +328,28 @@ QtObject {
             Hypr.focusWindow(window.address);
     }
 
+    // Opens the notification's app/content: invokes the default action if available (which also
+    // focuses the app's window), otherwise focuses the app's window directly, then closes the
+    // notification so it is removed from both popups and history.
+    function activate(): void {
+        const defaultAct = notif.actions.find(a => notif.isDefaultAction(a.identifier ?? "", a.text ?? ""));
+        const targetAct = defaultAct ?? (notif.actions.length === 1 ? notif.actions[0] : null);
+        if (targetAct && typeof targetAct.invoke === "function") {
+            targetAct.invoke();
+            if (!notif.isDefaultAction(targetAct.identifier ?? "", targetAct.text ?? "")) {
+                const window = notif.toplevel();
+                if (window)
+                    Hypr.focusWindow(window.address);
+            }
+        } else {
+            const window = notif.toplevel();
+            if (window)
+                Hypr.focusWindow(window.address);
+        }
+        notif.popup = false;
+        notif.close();
+    }
+
     function lock(item: Item): void {
         locks.add(item);
     }

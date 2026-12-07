@@ -46,12 +46,14 @@ StyledRect {
     }
 
     MouseArea {
+        property int startX
         property int startY
+        property bool dragged
 
         anchors.fill: parent
         hoverEnabled: true
-        cursorShape: root.expanded && body.hoveredLink ? Qt.PointingHandCursor : pressed ? Qt.ClosedHandCursor : undefined
-        acceptedButtons: Qt.LeftButton | Qt.MiddleButton
+        cursorShape: pressed ? Qt.ClosedHandCursor : Qt.PointingHandCursor
+        acceptedButtons: Qt.LeftButton | Qt.RightButton | Qt.MiddleButton
         preventStealing: true
 
         onEntered: root.modelData.timer.stop()
@@ -65,8 +67,12 @@ StyledRect {
 
         onPressed: event => {
             root.modelData.timer.stop();
+            startX = event.x;
             startY = event.y;
-            if (event.button === Qt.MiddleButton)
+            dragged = false;
+            if (event.button === Qt.RightButton)
+                root.expanded = !root.expanded;
+            else if (event.button === Qt.MiddleButton)
                 root.modelData.close();
         }
         onReleased: event => {
@@ -79,19 +85,23 @@ StyledRect {
                 root.modelData.popup = false;
         }
         onPositionChanged: event => {
-            if (pressed) {
+            if (pressed && (event.buttons & Qt.LeftButton)) {
+                if (Math.abs(root.x) > 4 || Math.abs(event.x - startX) > 4)
+                    dragged = true;
                 const diffY = event.y - startY;
-                if (Math.abs(diffY) > Config.notifs.expandThreshold)
+                if (Math.abs(diffY) > Config.notifs.expandThreshold) {
+                    dragged = true;
                     root.expanded = diffY > 0;
+                }
             }
         }
         onClicked: event => {
-            if (!GlobalConfig.notifs.actionOnClick || event.button !== Qt.LeftButton)
+            if (event.button !== Qt.LeftButton || dragged)
+                return;
+            if (root.expanded && body.hoveredLink)
                 return;
 
-            const actions = root.modelData.actions;
-            if (actions.length === 1)
-                actions[0].invoke();
+            root.modelData.activate();
         }
 
         Item {
@@ -255,7 +265,7 @@ StyledRect {
                 text: root.modelData.appName
                 font: appName.font
                 elide: Text.ElideRight
-                elideWidth: expandBtn.x - time.width - timeSep.width - summary.x - root.Tokens.spacing.small * 3
+                elideWidth: closeBtn.x - time.width - timeSep.width - summary.x - root.Tokens.spacing.small * 3
             }
 
             StyledText {
@@ -309,7 +319,7 @@ StyledRect {
                 text: root.modelData.summary
                 font: summary.font
                 elide: Text.ElideRight
-                elideWidth: expandBtn.x - time.width - timeSep.width - summary.x - root.Tokens.spacing.small * 3
+                elideWidth: closeBtn.x - time.width - timeSep.width - summary.x - root.Tokens.spacing.small * 3
             }
 
             StyledText {
@@ -353,37 +363,28 @@ StyledRect {
             }
 
             Item {
-                id: expandBtn
+                id: closeBtn
 
                 anchors.right: parent.right
                 anchors.top: parent.top
                 anchors.topMargin: -Tokens.padding.extraSmall
 
-                implicitWidth: expandIcon.implicitHeight
-                implicitHeight: expandIcon.implicitHeight
+                implicitWidth: closeIcon.implicitHeight + Tokens.padding.extraSmall
+                implicitHeight: closeIcon.implicitHeight + Tokens.padding.extraSmall
 
                 StateLayer {
                     radius: Tokens.rounding.full
                     color: root.modelData.urgency === NotificationUrgency.Critical ? Colours.palette.m3onSecondaryContainer : Colours.palette.m3onSurface
-                    onClicked: root.expanded = !root.expanded
+                    onClicked: root.modelData.close()
                 }
 
                 MaterialIcon {
-                    id: expandIcon
+                    id: closeIcon
 
                     anchors.centerIn: parent
-                    anchors.verticalCenterOffset: root.expanded ? -1 : 1
-                    text: "expand_more"
-                    fontStyle: Tokens.font.icon.medium
-                    rotation: root.expanded ? 180 : 0
-
-                    Behavior on anchors.verticalCenterOffset {
-                        Anim {}
-                    }
-
-                    Behavior on rotation {
-                        Anim {}
-                    }
+                    text: "close"
+                    color: root.modelData.urgency === NotificationUrgency.Critical ? Colours.palette.m3onSecondaryContainer : Colours.palette.m3onSurfaceVariant
+                    fontStyle: Tokens.font.icon.small
                 }
             }
 
@@ -391,7 +392,7 @@ StyledRect {
                 id: bodyPreview
 
                 anchors.left: summary.left
-                anchors.right: expandBtn.left
+                anchors.right: closeBtn.left
                 anchors.top: summary.bottom
                 anchors.rightMargin: Tokens.spacing.small
 
@@ -423,7 +424,7 @@ StyledRect {
                 id: body
 
                 anchors.left: summary.left
-                anchors.right: expandBtn.left
+                anchors.right: closeBtn.left
                 anchors.top: summary.bottom
                 anchors.rightMargin: Tokens.spacing.small
 

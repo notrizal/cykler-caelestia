@@ -345,8 +345,8 @@ QtObject {
             path: [1],
             title: Tr.tr("Dashboard"),
             section: Tr.tr("General"),
-            label: Tr.tr("Show on hover"),
-            subtext: Tr.tr("Reveal when the cursor reaches the screen edge")
+            label: Tr.tr("Reveal on edge"),
+            keywords: "show on hover scroll edge open reveal"
         },
         {
             page: "panels",
@@ -372,15 +372,6 @@ QtObject {
             label: Tr.tr("Calendar events"),
             subtext: Tr.tr("Read GNOME Calendar for the calendar card and the event widgets"),
             keywords: "gnome calendar events agenda evolution appointments"
-        },
-        {
-            page: "panels",
-            path: [1],
-            title: Tr.tr("Dashboard"),
-            section: Tr.tr("Event types"),
-            label: Tr.tr("Event types"),
-            subtext: Tr.tr("Regular, special and rare events, per calendar"),
-            keywords: "calendar regular special rare birthdays holidays lessons routine colour green blue grey"
         },
         {
             page: "panels",
@@ -779,15 +770,15 @@ QtObject {
             path: [4],
             title: Tr.tr("Sidebar"),
             section: Tr.tr("General"),
-            label: Tr.tr("Show on hover"),
-            subtext: Tr.tr("Reveal when the cursor reaches the screen edge, near the top")
+            label: Tr.tr("Reveal on edge"),
+            keywords: "show on hover scroll edge open reveal"
         },
         {
             page: "panels",
             path: [4],
             title: Tr.tr("Sidebar"),
             section: Tr.tr("General"),
-            label: Tr.tr("Hover trigger height"),
+            label: Tr.tr("Edge trigger height"),
             subtext: Tr.tr("How far down the edge triggers it, in pixels")
         },
         {
@@ -859,99 +850,17 @@ QtObject {
             page: "panels",
             path: [5],
             title: Tr.tr("Utilities"),
-            section: Tr.tr("Cards"),
-            label: Tr.tr("Keep awake"),
-            subtext: Tr.tr("Show the idle inhibitor card")
-        },
-        {
-            page: "panels",
-            path: [5],
-            title: Tr.tr("Utilities"),
-            section: Tr.tr("Cards"),
-            label: Tr.tr("Screen recorder"),
-            subtext: Tr.tr("Show the screen recorder card")
-        },
-        {
-            page: "panels",
-            path: [5],
-            title: Tr.tr("Utilities"),
-            section: Tr.tr("Cards"),
-            label: Tr.tr("Phone share"),
-            subtext: Tr.tr("Show the phone share card and run KDE Connect")
-        },
-        {
-            page: "panels",
-            path: [5],
-            title: Tr.tr("Utilities"),
-            section: Tr.tr("Cards"),
-            label: Tr.tr("Quick toggles"),
-            subtext: Tr.tr("Show the quick toggles card")
+            section: Tr.tr("General"),
+            label: Tr.tr("Reveal on edge"),
+            keywords: "show on hover scroll edge open reveal"
         },
         {
             page: "panels",
             path: [5],
             title: Tr.tr("Utilities"),
             section: Tr.tr("Quick toggles"),
-            label: Tr.tr("Wi-Fi"),
-            subtext: Tr.tr("Toggle wireless networking")
-        },
-        {
-            page: "panels",
-            path: [5],
-            title: Tr.tr("Utilities"),
-            section: Tr.tr("Quick toggles"),
-            label: Tr.tr("Bluetooth"),
-            subtext: Tr.tr("Toggle the Bluetooth adapter")
-        },
-        {
-            page: "panels",
-            path: [5],
-            title: Tr.tr("Utilities"),
-            section: Tr.tr("Quick toggles"),
-            label: Tr.tr("Microphone"),
-            subtext: Tr.tr("Mute or unmute the default source")
-        },
-        {
-            page: "panels",
-            path: [5],
-            title: Tr.tr("Utilities"),
-            section: Tr.tr("Quick toggles"),
-            label: Tr.tr("Timer"),
-            subtext: Tr.tr("Open the timer panel")
-        },
-        {
-            page: "panels",
-            path: [5],
-            title: Tr.tr("Utilities"),
-            section: Tr.tr("Quick toggles"),
-            label: Tr.tr("Settings"),
-            subtext: Tr.tr("Open the settings window")
-        },
-        {
-            page: "panels",
-            path: [5],
-            title: Tr.tr("Utilities"),
-            section: Tr.tr("Quick toggles"),
-            label: Tr.tr("Game mode"),
-            subtext: Tr.tr("Toggle game mode"),
-            keywords: "gaming performance"
-        },
-        {
-            page: "panels",
-            path: [5],
-            title: Tr.tr("Utilities"),
-            section: Tr.tr("Quick toggles"),
-            label: Tr.tr("Do not disturb"),
-            subtext: Tr.tr("Silence notifications"),
-            keywords: "dnd silence quiet"
-        },
-        {
-            page: "panels",
-            path: [5],
-            title: Tr.tr("Utilities"),
-            section: Tr.tr("Quick toggles"),
-            label: Tr.tr("VPN"),
-            subtext: Tr.tr("Connect or disconnect the VPN")
+            label: Tr.tr("Columns"),
+            subtext: Tr.tr("How many toggles fit side by side in a row")
         },
         {
             page: "panels",
@@ -1183,6 +1092,15 @@ QtObject {
             path: [11],
             title: Tr.tr("Notch"),
             section: Tr.tr("Standing notch"),
+            label: Tr.tr("Music players only"),
+            subtext: Tr.tr("Only show dedicated music apps in the notch, ignoring browser videos like TikTok, Reels, and Shorts"),
+            keywords: "spotify youtube music browser tiktok reels shorts filter"
+        },
+        {
+            page: "panels",
+            path: [11],
+            title: Tr.tr("Notch"),
+            section: Tr.tr("Standing notch"),
             label: Tr.tr("Show timer"),
             subtext: Tr.tr("Show a running countdown in the notch alongside the clock")
         },
@@ -1352,6 +1270,15 @@ QtObject {
             page: "panels",
             path: [14],
             title: Tr.tr("Lock screen"),
+            section: Tr.tr("Backend"),
+            label: Tr.tr("Lock screen"),
+            subtext: Tr.tr("Choose between Caelestia's built-in lock screen or Hyprlock"),
+            keywords: "lockscreen hyprlock caelestia backend switcher"
+        },
+        {
+            page: "panels",
+            path: [14],
+            title: Tr.tr("Lock screen"),
             section: Tr.tr("Clock"),
             label: Tr.tr("Analogue clock"),
             subtext: Tr.tr("Show an analogue dial instead of the digital readout")
@@ -1443,6 +1370,84 @@ QtObject {
             section: Tr.tr("Notifications"),
             label: Tr.tr("Dino game"),
             subtext: Tr.tr("Play the Chrome dino game by clicking the empty notifications dock")
+        },
+        {
+            page: "panels",
+            path: [14],
+            title: Tr.tr("Lock screen"),
+            section: Tr.tr("Hyprlock"),
+            label: Tr.tr("Background mode"),
+            subtext: Tr.tr("Override how the lock background is sourced across themes"),
+            keywords: "hyprlock wallpaper screenshot blur background mode"
+        },
+        {
+            page: "panels",
+            path: [14],
+            title: Tr.tr("Lock screen"),
+            section: Tr.tr("Hyprlock"),
+            label: Tr.tr("Animation style"),
+            subtext: Tr.tr("Apply Caelestia's Material 3 Expressive springs or keep each theme's original curves"),
+            keywords: "hyprlock animation bezier expressive spring snappy smooth"
+        },
+        {
+            page: "panels",
+            path: [14],
+            title: Tr.tr("Lock screen"),
+            section: Tr.tr("Hyprlock"),
+            label: Tr.tr("Caelestia lock transitions"),
+            subtext: Tr.tr("Animate Caelestia's lock squircle and blur bridge when locking or unlocking"),
+            keywords: "hyprlock intro outro lock badge transition animation blur"
+        },
+        {
+            page: "panels",
+            path: [14],
+            title: Tr.tr("Lock screen"),
+            section: Tr.tr("Hyprlock"),
+            label: Tr.tr("Sync Caelestia colours"),
+            subtext: Tr.tr("Automatically recolour themes and dotfiles using Caelestia's active Material palette and fonts"),
+            keywords: "hyprlock sync colours colors palette material theme"
+        },
+        {
+            page: "panels",
+            path: [14],
+            title: Tr.tr("Lock screen"),
+            section: Tr.tr("Hyprlock"),
+            label: Tr.tr("Themes folder"),
+            subtext: Tr.tr("Place community Hyprlock dotfile folders here"),
+            keywords: "hyprlock dotfiles themes folder directory path"
+        },
+        {
+            page: "panels",
+            path: [14],
+            title: Tr.tr("Lock screen"),
+            section: Tr.tr("Hyprlock"),
+            label: Tr.tr("Generated config"),
+            keywords: "hyprlock generated config output cache path"
+        },
+        {
+            page: "panels",
+            path: [14],
+            title: Tr.tr("Lock screen"),
+            section: Tr.tr("Hyprlock"),
+            label: Tr.tr("Open themes folder"),
+            keywords: "open hyprlock themes folder dotfiles"
+        },
+        {
+            page: "panels",
+            path: [14],
+            title: Tr.tr("Lock screen"),
+            section: Tr.tr("Hyprlock"),
+            label: Tr.tr("Refresh themes"),
+            subtext: Tr.tr("Rescan custom dotfile folders and regenerate hyprlock.conf"),
+            keywords: "refresh reload rescan hyprlock themes"
+        },
+        {
+            page: "panels",
+            path: [14],
+            title: Tr.tr("Lock screen"),
+            section: Tr.tr("Hyprlock"),
+            label: Tr.tr("Test lock screen"),
+            keywords: "test preview hyprlock lock screen now"
         },
 
         {
@@ -2484,6 +2489,15 @@ QtObject {
             page: "audio",
             path: [],
             title: Tr.tr("Audio"),
+            section: Tr.tr("Play on several devices"),
+            label: Tr.tr("No other output devices"),
+            subtext: Tr.tr("Plug in or connect another one and it shows up here")
+        },
+        {
+            page: "audio",
+            path: [],
+            title: Tr.tr("Audio"),
+            section: Tr.tr("Play on several devices"),
             label: Tr.tr("Input"),
             keywords: "microphone mic source recording device"
         },
@@ -2491,6 +2505,7 @@ QtObject {
             page: "audio",
             path: [],
             title: Tr.tr("Audio"),
+            section: Tr.tr("Play on several devices"),
             label: Tr.tr("App volumes")
         },
         {
@@ -2929,6 +2944,30 @@ QtObject {
             title: Tr.tr("About"),
             section: Tr.tr("Software"),
             label: Tr.tr("Qt")
+        },
+        {
+            page: "about",
+            path: [],
+            title: Tr.tr("About"),
+            section: Tr.tr("Debug"),
+            label: Tr.tr("FPS overlay"),
+            subtext: Tr.tr("Hyprland's debug overlay with frame time and FPS")
+        },
+        {
+            page: "about",
+            path: [],
+            title: Tr.tr("About"),
+            section: Tr.tr("Debug"),
+            label: Tr.tr("Damage blink"),
+            subtext: Tr.tr("Flash regions Hyprland redraws")
+        },
+        {
+            page: "about",
+            path: [],
+            title: Tr.tr("About"),
+            section: Tr.tr("Debug"),
+            label: Tr.tr("Hide debug menu"),
+            subtext: Tr.tr("Lock this section again until the next 7 taps")
         }
     ]
 }

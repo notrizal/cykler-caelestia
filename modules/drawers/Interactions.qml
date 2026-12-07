@@ -31,8 +31,11 @@ CustomMouseArea {
     // popout open for as long as it stays there
     readonly property int safeTriangleGrace: 350
     property bool dashboardShortcutActive
+    property bool dashboardScrollActive
     property bool osdShortcutActive
     property bool utilitiesShortcutActive
+    property bool utilitiesScrollActive
+    readonly property alias fileDropActive: fileDrop.containsDrag
 
     // Hot corners: each corner of the screen can be given a panel to open when the pointer comes
     // to rest in it (set in settings, under Panels)
@@ -47,6 +50,8 @@ CustomMouseArea {
     // otherwise a sidebar opened by keybind while the pointer is elsewhere would close itself on
     // the very next mouse move
     property bool sidebarHoverActive
+    property bool sidebarScrollActive
+    property double lastSidebarScrollAt: 0
 
     // The panel a point in a corner is set to open, or None if it is in no corner, the shell is
     // showing a fullscreen window, or the panel the corner names is switched off
@@ -277,9 +282,121 @@ CustomMouseArea {
         return atTop ? inTopPanel(panel, x, y) : inBottomPanel(panel, x, y, isCorner);
     }
 
+    function sidebarTriggerHeight(): real {
+        return Math.max(Config.sidebar.minHoverThreshold, panels.notifsWithStack && panels.notifsTop ? panels.notifications.y + panels.notifications.height + borderThickness : 0);
+    }
+
+    function atScreenSideEdge(px: real, left: bool): bool {
+        if (left) {
+            if (bar.onLeft && px < bar.clampedThickness)
+                return false;
+            return px < bar.clampedInsetLeft;
+        }
+        if (bar.onRight && px > width - bar.clampedThickness)
+            return false;
+        return px > width - bar.clampedInsetRight;
+    }
+
+    function atTopEdge(panel: Item, x: real, y: real): bool {
+        if (bar.onTop && y < bar.clampedThickness && !inBarMiddle(x))
+            return false;
+        return y < bar.clampedInsetTop && withinPanelWidth(panel, x, y);
+    }
+
+    function atBottomEdge(panel: Item, x: real, y: real): bool {
+        if (bar.onBottom && y > height - bar.clampedThickness && !inBarMiddle(x))
+            return false;
+        return y > height - bar.clampedInsetBottom && withinPanelWidth(panel, x, y);
+    }
+
+    function atEdgePanel(panel: Item, atTop: bool, x: real, y: real): bool {
+        return atTop ? atTopEdge(panel, x, y) : atBottomEdge(panel, x, y);
+    }
+
+    function atSidebarEdge(x: real, y: real): bool {
+        return atScreenSideEdge(x, panels.stackLeft) && y <= sidebarTriggerHeight();
+    }
+
+    function atUtilitiesEdge(x: real, y: real): bool {
+        if (atBottomEdge(panels.utilities, x, y))
+            return true;
+        if (Config.sidebar.showOnScroll && atSidebarEdge(x, y))
+            return false;
+        const sideHeight = screenState?.utilities ? Math.max(Config.border.rounding, panels.utilities.height) : Config.border.rounding;
+        const cornerTop = height - bar.clampedInsetBottom - sideHeight;
+        return atScreenSideEdge(x, panels.stackLeft) && y > cornerTop;
+    }
+
+    function inRestingEdgePanel(panel: Item, atTop: bool, x: real, y: real, isCorner = false): bool {
+        const panelHeight = panel.height;
+        if (atTop) {
+            if (bar.onTop && y < bar.clampedThickness && !inBarMiddle(x))
+                return false;
+            return y < Math.max(Config.border.minThickness, bar.insetTop + panelHeight) && withinPanelWidth(panel, x, y);
+        }
+        if (bar.onBottom && y > height - bar.clampedThickness && !inBarMiddle(x))
+            return false;
+        return y > height - Math.max(Config.border.minThickness, bar.insetBottom + panelHeight) - (isCorner ? Config.border.rounding : 0) && withinPanelWidth(panel, x, y);
+    }
+
     function onWheel(event: WheelEvent): void {
-        if (fullscreen)
+        if (fullscreen || !screenState)
             return;
+
+        const deltaY = event.angleDelta.y !== 0 ? event.angleDelta.y : event.pixelDelta.y;
+        const deltaX = event.angleDelta.x !== 0 ? event.angleDelta.x : event.pixelDelta.x;
+
+        // Dashboard: scroll away from its edge to open, towards its edge to close (down/up at top)
+        if (Config.dashboard.enabled && Config.dashboard.showOnScroll && atEdgePanel(panels.dashboard, panels.dashboard.atTop, event.x, event.y)) {
+            if (deltaY !== 0) {
+                const openDir = panels.dashboard.atTop ? deltaY < 0 : deltaY > 0;
+                if (openDir) {
+                    root.dashboardScrollActive = true;
+                    root.dashboardShortcutActive = false;
+                    screenState.dashboard = true;
+                } else {
+                    root.dashboardScrollActive = false;
+                    root.dashboardShortcutActive = false;
+                    screenState.dashboard = false;
+                }
+            }
+            return;
+        }
+
+        // Utilities: scroll up at the bottom-corner edge to open, scroll down to close
+        if (Config.utilities.enabled && Config.utilities.showOnScroll && !(Config.sidebar.fullHeight && screenState.sidebar) && atUtilitiesEdge(event.x, event.y)) {
+            if (deltaY > 0) {
+                root.utilitiesScrollActive = true;
+                root.utilitiesShortcutActive = false;
+                screenState.utilities = true;
+            } else if (deltaY < 0) {
+                root.utilitiesScrollActive = false;
+                root.utilitiesShortcutActive = false;
+                screenState.utilities = false;
+            }
+            return;
+        }
+
+        // Sidebar: scroll in any direction at the top side-edge trigger to toggle open/close
+        if (Config.sidebar.enabled && Config.sidebar.showOnScroll && atSidebarEdge(event.x, event.y)) {
+            if (deltaY !== 0 || deltaX !== 0) {
+                const now = Date.now();
+                if (now - root.lastSidebarScrollAt >= 300) {
+                    root.lastSidebarScrollAt = now;
+                    if (screenState.sidebar) {
+                        root.sidebarScrollActive = false;
+                        root.sidebarHoverActive = false;
+                        root.sidebarCornerActive = false;
+                        screenState.sidebar = false;
+                    } else {
+                        root.sidebarScrollActive = true;
+                        screenState.sidebar = true;
+                    }
+                }
+            }
+            return;
+        }
+
         if (bar.isOver(event.x, event.y, width, height)) {
             bar.handleWheel(bar.vertical ? event.y : event.x, event.angleDelta);
         }
@@ -321,16 +438,16 @@ CustomMouseArea {
                     root.panels.osd.hovered = false;
                 }
 
-                if (!dashboardShortcutActive)
+                if (!dashboardShortcutActive && ((Config.dashboard.showOnHover && !Config.dashboard.showOnScroll) || root.dashboardScrollActive))
                     screenState.dashboard = false;
 
-                if (!utilitiesShortcutActive)
+                if (!utilitiesShortcutActive && ((Config.utilities.showOnHover && !Config.utilities.showOnScroll) || root.utilitiesScrollActive))
                     screenState.utilities = false;
 
-                // A corner or hover trigger that pulled the sidebar out lets it go again the same way,
+                // A corner, hover, or scroll trigger that pulled the sidebar out lets it go again the same way,
                 // as once the pointer is off the drawer window no further movement reaches this area.
                 // One opened some other way (a keybind) stays open regardless of where the pointer is.
-                if (root.sidebarHoverActive || root.sidebarCornerActive)
+                if (root.sidebarHoverActive || root.sidebarCornerActive || root.sidebarScrollActive)
                     screenState.sidebar = false;
             }
 
@@ -395,9 +512,8 @@ CustomMouseArea {
             const showSidebar = pressed && atSideEdge(dragStart.x, panels.sidebar, panels.stackLeft);
 
             // Show sidebar on hover (top-right corner, bounded by notification panel height)
-            if (Config.sidebar.showOnHover && Config.sidebar.enabled) {
-                const sidebarTriggerY = Math.max(Config.sidebar.minHoverThreshold, panels.notifsWithStack && panels.notifsTop ? panels.notifications.y + panels.notifications.height + borderThickness : 0);
-                const showSidebarHover = atSideEdge(x, panels.sidebar, panels.stackLeft) && y <= sidebarTriggerY;
+            if (Config.sidebar.showOnHover && !Config.sidebar.showOnScroll && Config.sidebar.enabled) {
+                const showSidebarHover = atSideEdge(x, panels.sidebar, panels.stackLeft) && y <= sidebarTriggerHeight();
                 if (showSidebarHover && !screenState.sidebar) {
                     root.sidebarHoverActive = true;
                     screenState.sidebar = true;
@@ -442,19 +558,19 @@ CustomMouseArea {
                     screenState.session = false;
             }
 
-            // Show/hide sidebar on hover, or once a hot corner has pulled it out. Only closes it
-            // again when this is what opened it in the first place (sidebarHoverActive/
-            // sidebarCornerActive) - one opened by a keybind instead stays open regardless of
-            // where the pointer happens to be, same as before showOnHover existed
-            if (((Config.sidebar.showOnHover && Config.sidebar.enabled) || root.sidebarCornerActive) && !pressed) {
-                const sidebarTriggerY = Math.max(Config.sidebar.minHoverThreshold, panels.notifsWithStack && panels.notifsTop ? panels.notifications.y + panels.notifications.height + borderThickness : 0);
-                const showSidebarHover = Config.sidebar.showOnHover && atSideEdge(x, panels.sidebar, panels.stackLeft) && y <= sidebarTriggerY;
+            // Show/hide sidebar on hover, or once a hot corner or scroll trigger has pulled it out.
+            // Only closes it again when one of those opened it - one opened by a keybind instead
+            // stays open regardless of where the pointer happens to be
+            const sidebarHoverEnabled = Config.sidebar.showOnHover && !Config.sidebar.showOnScroll && Config.sidebar.enabled;
+            if ((sidebarHoverEnabled || root.sidebarCornerActive || root.sidebarScrollActive) && !pressed) {
+                const showSidebarHover = sidebarHoverEnabled && atSideEdge(x, panels.sidebar, panels.stackLeft) && y <= sidebarTriggerHeight();
                 if (showSidebarHover && !screenState.sidebar) {
                     root.sidebarHoverActive = true;
                     screenState.sidebar = true;
-                } else if (root.sidebarHoverActive || root.sidebarCornerActive) {
-                    // Hovering the utilities panel that shares the stack keeps the sidebar open too
-                    const inSidebarArea = inRestingSidePanel(panels.sidebar, panels.stackLeft, x, y) || (panels.sessionWithStack && inRestingSidePanel(panels.sessionWrapper, panels.sessionLeft, x, y)) || inRestingSidePanel(panels.utilities, panels.stackLeft, x, y);
+                } else if (root.sidebarHoverActive || root.sidebarCornerActive || root.sidebarScrollActive) {
+                    // Hovering the utilities panel that shares the stack keeps the sidebar open too,
+                    // as does staying in the edge trigger zone or notifications above the sidebar
+                    const inSidebarArea = atSidebarEdge(x, y) || inRestingSidePanel(panels.sidebar, panels.stackLeft, x, y) || (panels.notifsWithStack && panels.notifications.height > 0 && inRestingSidePanel(panels.notifications, panels.notifsLeft, x, y)) || (panels.sessionWithStack && inRestingSidePanel(panels.sessionWrapper, panels.sessionLeft, x, y)) || inRestingSidePanel(panels.utilities, panels.stackLeft, x, y);
                     if (!inSidebarArea)
                         screenState.sidebar = false;
                 }
@@ -478,15 +594,21 @@ CustomMouseArea {
                 screenState.launcher = false;
         }
 
-        // Show dashboard on hover
-        const showDashboard = Config.dashboard.showOnHover && inEdgePanel(panels.dashboard, panels.dashboard.atTop, x, y);
+        // Show dashboard on hover, or keep a scroll-opened dashboard open while the pointer stays inside it
+        const dashHoverEnabled = Config.dashboard.showOnHover && !Config.dashboard.showOnScroll;
+        if (dashHoverEnabled) {
+            const showDashboard = inEdgePanel(panels.dashboard, panels.dashboard.atTop, x, y);
 
-        // Always update visibility based on hover if not in shortcut mode
-        if (!dashboardShortcutActive) {
-            screenState.dashboard = showDashboard;
-        } else if (showDashboard) {
-            // If hovering over dashboard area while in shortcut mode, transition to hover control
-            dashboardShortcutActive = false;
+            // Always update visibility based on hover if not in shortcut mode
+            if (!dashboardShortcutActive) {
+                screenState.dashboard = showDashboard;
+            } else if (showDashboard) {
+                // If hovering over dashboard area while in shortcut mode, transition to hover control
+                dashboardShortcutActive = false;
+            }
+        } else if (root.dashboardScrollActive && !pressed) {
+            if (!inRestingEdgePanel(panels.dashboard, panels.dashboard.atTop, x, y))
+                screenState.dashboard = false;
         }
 
         // Show/hide dashboard on drag (for touchscreen devices)
@@ -509,15 +631,23 @@ CustomMouseArea {
             dockPanel.edgeHovered = false;
         }
 
-        // Show utilities on hover. Not while a full-height sidebar is covering the space they would open in
-        const showUtilities = inBottomPanel(panels.utilities, x, y, true) && !(Config.sidebar.fullHeight && screenState.sidebar);
+        // Show utilities on hover, or keep a scroll-opened utilities panel open while the pointer stays inside it.
+        // Not while a full-height sidebar is covering the space they would open in
+        const utilsHoverEnabled = Config.utilities.showOnHover && !Config.utilities.showOnScroll;
+        if (utilsHoverEnabled) {
+            const showUtilities = inBottomPanel(panels.utilities, x, y, true) && !(Config.sidebar.fullHeight && screenState.sidebar);
 
-        // Always update visibility based on hover if not in shortcut mode
-        if (!utilitiesShortcutActive) {
-            screenState.utilities = showUtilities;
-        } else if (showUtilities) {
-            // If hovering over utilities area while in shortcut mode, transition to hover control
-            utilitiesShortcutActive = false;
+            // Always update visibility based on hover if not in shortcut mode
+            if (!utilitiesShortcutActive) {
+                screenState.utilities = showUtilities;
+            } else if (showUtilities) {
+                // If hovering over utilities area while in shortcut mode, transition to hover control
+                utilitiesShortcutActive = false;
+            }
+        } else if (root.utilitiesScrollActive && !pressed) {
+            const inUtilitiesArea = (atUtilitiesEdge(x, y) || inRestingEdgePanel(panels.utilities, false, x, y, true)) && !(Config.sidebar.fullHeight && screenState.sidebar);
+            if (!inUtilitiesArea)
+                screenState.utilities = false;
         }
 
         // A workspace window preview is opened by its icon and then hangs well inside the bar's area,
@@ -599,7 +729,7 @@ CustomMouseArea {
                 const inDashboardArea = root.inEdgePanel(root.panels.dashboard, root.panels.dashboard.atTop, root.mouseX, root.mouseY);
                 const inOsdArea = root.inSidePanel(root.panels.osdWrapper, root.panels.osdLeft, root.mouseX, root.mouseY);
 
-                if (!inDashboardArea) {
+                if (!inDashboardArea && ((Config.dashboard.showOnHover && !Config.dashboard.showOnScroll) || root.dashboardScrollActive)) {
                     root.screenState.dashboard = false;
                 }
                 if (!inOsdArea) {
@@ -613,12 +743,13 @@ CustomMouseArea {
             if (root.screenState.dashboard) {
                 // Dashboard became visible, immediately check if this should be shortcut mode
                 const inDashboardArea = root.inEdgePanel(root.panels.dashboard, root.panels.dashboard.atTop, root.mouseX, root.mouseY);
-                if (!inDashboardArea) {
+                if (!root.dashboardScrollActive && !inDashboardArea) {
                     root.dashboardShortcutActive = true;
                 }
             } else {
-                // Dashboard hidden, clear shortcut flag
+                // Dashboard hidden, clear shortcut and scroll flags
                 root.dashboardShortcutActive = false;
+                root.dashboardScrollActive = false;
             }
         }
 
@@ -636,24 +767,26 @@ CustomMouseArea {
         }
 
         function onSidebarChanged() {
-            // Nothing left for the corner/hover trigger to retract once the sidebar is closed
+            // Nothing left for the corner/hover/scroll trigger to retract once the sidebar is closed
             // some other way
             if (!root.screenState.sidebar) {
                 root.sidebarCornerActive = false;
                 root.sidebarHoverActive = false;
+                root.sidebarScrollActive = false;
             }
         }
 
         function onUtilitiesChanged() {
             if (root.screenState.utilities) {
                 // Utilities became visible, immediately check if this should be shortcut mode
-                const inUtilitiesArea = root.inBottomPanel(root.panels.utilities, root.mouseX, root.mouseY);
-                if (!inUtilitiesArea) {
+                const inUtilitiesArea = root.inBottomPanel(root.panels.utilities, root.mouseX, root.mouseY, true);
+                if (!root.utilitiesScrollActive && !inUtilitiesArea) {
                     root.utilitiesShortcutActive = true;
                 }
             } else {
-                // Utilities hidden, clear shortcut flag
+                // Utilities hidden, clear shortcut and scroll flags
                 root.utilitiesShortcutActive = false;
+                root.utilitiesScrollActive = false;
             }
         }
 

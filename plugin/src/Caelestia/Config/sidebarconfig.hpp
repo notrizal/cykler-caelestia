@@ -15,6 +15,7 @@ class SidebarConfig : public settings::ObjectNode {
     // Leaves the utilities panel closed while the sidebar is open, so the sidebar takes the full height
     CONFIG_PROPERTY(bool, fullHeight, false)
     CONFIG_PROPERTY(bool, showOnHover, false)
+    CONFIG_PROPERTY(bool, showOnScroll, false)
     CONFIG_PROPERTY(int, minHoverThreshold, 200)
     CONFIG_PROPERTY(int, dragThreshold, 80)
     // The Chrome dino game in the notifications tab, started with space while the tab has nothing

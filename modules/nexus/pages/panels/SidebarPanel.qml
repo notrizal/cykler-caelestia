@@ -30,6 +30,24 @@ PageBase {
         }
     ]
 
+    readonly property list<MenuItem> revealItems: [
+        MenuItem {
+            text: Tr.trCtx("Hover", "edge reveal mode")
+            icon: "mouse"
+            value: "hover"
+        },
+        MenuItem {
+            text: Tr.trCtx("Scroll", "edge reveal mode")
+            icon: "swap_vert"
+            value: "scroll"
+        },
+        MenuItem {
+            text: Tr.trCtx("Off", "edge reveal mode")
+            icon: "block"
+            value: "off"
+        }
+    ]
+
     title: Tr.tr("Sidebar")
     isSubPage: true
 
@@ -58,16 +76,21 @@ PageBase {
             onToggled: GlobalConfig.sidebar.fullHeight = checked
         }
 
-        ToggleRow {
-            text: Tr.tr("Show on hover")
-            subtext: Tr.tr("Reveal when the cursor reaches the screen edge, near the top")
-            checked: Config.sidebar.showOnHover
-            onToggled: GlobalConfig.sidebar.showOnHover = checked
+        SelectRow {
+            // SEARCH: show on hover scroll edge open reveal
+            label: Tr.tr("Reveal on edge")
+            subtext: Config.sidebar.showOnScroll ? Tr.tr("Scroll in any direction at the screen edge, near the top, to open or close") : Config.sidebar.showOnHover ? Tr.tr("Reveal when the cursor reaches the screen edge, near the top") : Tr.tr("Open with a drag, hot corner, or shortcut only")
+            menuItems: root.revealItems
+            active: Config.sidebar.showOnScroll ? root.revealItems[1] : Config.sidebar.showOnHover ? root.revealItems[0] : root.revealItems[2]
+            onSelected: item => {
+                GlobalConfig.sidebar.showOnHover = item.value === "hover";
+                GlobalConfig.sidebar.showOnScroll = item.value === "scroll";
+            }
         }
 
         StepperRow {
-            visible: Config.sidebar.showOnHover
-            label: Tr.tr("Hover trigger height")
+            visible: Config.sidebar.showOnHover || Config.sidebar.showOnScroll
+            label: Tr.tr("Edge trigger height")
             subtext: Tr.tr("How far down the edge triggers it, in pixels")
             value: Config.sidebar.minHoverThreshold
             from: 50
@@ -77,6 +100,7 @@ PageBase {
         }
 
         StepperRow {
+            last: true
             label: Tr.tr("Drag threshold")
             subtext: Tr.tr("Pixels dragged before the sidebar opens")
             value: Config.sidebar.dragThreshold
