@@ -16,6 +16,7 @@ MouseArea {
     required property ShellScreen screen
 
     property bool onClient
+    property bool capturing: false
 
     property real realBorderWidth: onClient ? (Hypr.options["general:border_size"] ?? 1) : 2
     property real realRounding: onClient ? (Hypr.options["decoration:rounding"] ?? 0) : 0
@@ -137,7 +138,7 @@ MouseArea {
         } else {
             overlay.visible = border.visible = false;
             screencopy.visible = false;
-            screencopy.active = true;
+            root.capturing = true;
         }
     }
 
@@ -168,6 +169,9 @@ MouseArea {
             value: true
         }
         ParallelAnimation {
+            PauseAnimation {
+                duration: 50
+            }
             Anim {
                 target: root
                 property: "opacity"
@@ -214,7 +218,10 @@ MouseArea {
         asynchronous: true
         anchors.fill: parent
 
-        active: root.loader.freeze
+        // Unload ScreencopyView as soon as closing starts so its DMA-BUF texture
+        // is destroyed during a live scene-graph sync rather than QQuickWindow shutdown
+        // (avoids Quickshell dmabuf.cpp nullptr QOpenGLContext crash on Qt 6.12.1).
+        active: (root.loader.freeze || root.capturing) && !root.loader.closing
 
         sourceComponent: ScreencopyView {
             captureSource: root.screen
