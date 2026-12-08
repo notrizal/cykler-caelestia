@@ -208,10 +208,11 @@ Singleton {
         // hl.bind adds rather than replaces, and this runs on every reload, so unbind first
         // or each run stacks another copy of the same bind. batchMessage joins entries with `;`,
         // so unbind and bind must be separate `eval` items rather than sharing one string.
-        const confs = ["Caps_Lock", "Num_Lock", "code:66"].flatMap(key => [
-            `eval pcall(hl.unbind, "${key}")`,
-            `eval hl.bind("${key}", hl.dsp.global("caelestia:refreshDevices"), { locked = true, non_consuming = true, ignore_mods = true, release = true })`
-        ]);
+        const confs = [];
+        for (const key of ["Caps_Lock", "Num_Lock", "code:66"]) {
+            confs.push(`eval pcall(hl.unbind, "${key}")`);
+            confs.push(`eval hl.bind("${key}", hl.dsp.global("caelestia:refreshDevices"), { locked = true, non_consuming = true, ignore_mods = true, release = true })`);
+        }
         confs.push(
             'eval pcall(hl.unbind, "SUPER + P")',
             'eval hl.bind("SUPER + P", hl.dsp.global("caelestia:displayProject"), { description = "Project display" })',
