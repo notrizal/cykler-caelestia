@@ -62,3 +62,5 @@
 15. **Overview Alt+Tab Workspace Cycling & Hyprland Layout Sync** (`feat(overview): add Alt+Tab workspace cycling and Hyprland layout sync`)
    - `services/Hypr.qml`, `modules/drawers/ContentWindow.qml`: add `syncAll()`, startup sync timer steps, `layoutRevision` debounce, `activeWs`, and live outer-gap concentric border rounding (`effectiveBorderGap`, `borderRoundingBase`), plus Hyprland Lua `ALT + Tab` / `Alt_L` / `Alt_R` global binds.
    - `components/ScreenState.qml`, `daemons/Shortcuts.qml`, `modules/overview/Content.qml`: hold-to-repeat `overviewAltTab` cycling within the current 10-workspace page and commit on `Alt` release (`overviewAltRelease`).
+16. **Hypr Dynamic Bind Batch & QV4 Compatibility Fix** (`fix(hypr): split unbind and bind into separate eval batch entries`, `fix(hypr): replace unsupported Array.flatMap in reloadDynamicConfs`)
+   - `services/Hypr.qml`: split `pcall(hl.unbind, ...)` and `hl.bind(...)` into separate `eval` items (because `HyprExtras::batchMessage` joins with `;`) and replace `Array.prototype.flatMap` with a standard `for ... of` loop supported by Qt QML QV4.
